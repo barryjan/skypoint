@@ -38,6 +38,7 @@ input:focus,select:focus{outline:2px solid var(--hud);outline-offset:-1px}
 .btn{border:0;border-radius:10px;padding:14px;font-weight:700;letter-spacing:.04em;cursor:pointer;background:var(--hud);color:#04170c;font-size:1rem}
 .row .btn{font-size:.95rem;padding:13px}
 .row2{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;align-items:end}
+#bOffDel:disabled{opacity:.35;cursor:default}
 .btn.ghost{background:none;border:1px solid var(--line);color:var(--txt);font-weight:500;padding:10px;font-size:.85rem}
 .err{color:var(--red);font-size:.85rem;min-height:1em}
 .seg.seg4{grid-template-columns:repeat(4,1fr)}
@@ -76,21 +77,21 @@ input:focus,select:focus{outline:2px solid var(--hud);outline-offset:-1px}
 .maplibregl-ctrl-attrib{font-size:9px!important;background:rgba(11,15,13,.7)!important;color:var(--mute)!important}
 .maplibregl-ctrl-attrib a{color:var(--mute)!important}
 /* altitude bar */
-#altBar{position:absolute;right:8px;width:58px;display:flex;flex-direction:column;align-items:stretch;gap:5px;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+#altBar{position:absolute;right:8px;width:41px;display:flex;flex-direction:column;align-items:stretch;gap:5px;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
 #altBar button{background:var(--glass);border:1px solid var(--line);border-radius:10px;color:var(--txt);font-family:var(--mono);font-size:.95rem;padding:4px 0;cursor:pointer;flex:none}
 #altVal{flex:none}
 #altBar #altVal.man{border-color:var(--hud)}
 #altBar #altVal.man span{color:var(--hud)}
 #altVal{background:var(--glass);border:1px solid var(--line);border-radius:10px;text-align:center;padding:4px 0;font-family:var(--mono)}
-#altVal b{display:block;font-size:clamp(.72rem,3.4vw,.9rem);color:var(--hud);font-weight:600}
-#altVal span{display:block;font-size:.55rem;color:var(--mute);letter-spacing:.1em}
+#altVal b{display:block;font-size:clamp(.5rem,2.4vw,.63rem);color:var(--hud);font-weight:600}
+#altVal span{display:block;font-size:.42rem;color:var(--mute);letter-spacing:.04em}
 #altTrack{position:relative;flex:1;min-height:24px;background:var(--glass);border:1px solid var(--line);border-radius:10px;cursor:ns-resize;overflow:hidden}
 #altFill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(to top,rgba(125,255,176,.28),rgba(125,255,176,.08))}
 #altThumb{position:absolute;left:3px;right:3px;height:4px;margin-top:-2px;background:var(--hud);border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
 #altGpsTick{position:absolute;left:0;width:12px;height:2px;margin-top:-1px;background:var(--txt);opacity:.9}
 .atk{position:absolute;right:0;height:1px;background:rgba(230,242,234,.25)}
 .atk.maj{background:rgba(230,242,234,.5)}
-.atl{position:absolute;right:4px;font-family:var(--mono);font-size:.55rem;color:var(--mute);transform:translateY(-110%)}
+.atl{position:absolute;right:3px;font-family:var(--mono);font-size:.45rem;color:var(--mute);transform:translateY(-110%)}
 #toast{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:var(--glass);border:1px solid var(--line);color:var(--txt);padding:8px 14px;border-radius:10px;font-size:.85rem;max-width:80vw;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;z-index:5}
 #toast.show{opacity:1}
 
@@ -103,6 +104,8 @@ input:focus,select:focus{outline:2px solid var(--hud);outline-offset:-1px}
 input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;border:0}
 .pickwrap{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column}
 #pickMap{flex:1;min-height:0;position:relative}
+#pickLoc{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:2;background:var(--glass);border:1px solid var(--line);color:var(--txt);font-family:var(--mono);font-size:.8rem;padding:6px 12px;border-radius:10px;pointer-events:none;white-space:nowrap}
+#pickLoc.hidden{display:none}
 .pickbar{padding:10px 14px max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);background:var(--bg)}
 .pickbar .kvl{font-family:var(--mono);font-size:.8rem;color:var(--txt);text-align:center}
 .pickbar .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
@@ -115,7 +118,7 @@ input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;
 <body>
 
 <div id="picker" class="pickwrap hidden">
-  <div id="pickMap"></div>
+  <div id="pickMap"><div id="pickLoc" class="hidden">Loading location…</div></div>
   <div class="pickbar">
     <div class="kvl" id="pickInfo">Tap the map to place the target</div>
     <label id="pickOffWrap" class="hidden">Height offset above ground (ft)<input id="pickOff" inputmode="decimal" placeholder="0"></label>
@@ -160,13 +163,13 @@ input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;
         <label style="margin-bottom:5px">Detail radius</label>
         <div class="seg seg4" id="offR"><button data-v="10">10 nm</button><button data-v="20">20 nm</button><button data-v="30">30 nm</button><button data-v="40">40 nm</button></div>
       </div>
-      <div class="row"><button class="btn ghost" id="bOffSave" type="button">Save map</button><button class="btn ghost" id="bOffDel" type="button">Delete</button></div>
+      <div class="row"><button class="btn ghost" id="bOffSave" type="button">Download</button><button class="btn ghost" id="bOffDel" type="button">Delete</button></div>
       <div class="savestat" id="offStat"></div>
     </div>
 
     <div class="err" id="err"></div>
     <button class="btn" id="start">Start AR</button>
-    <p class="hint">Needs motion and location permission, plus a data connection or a saved offline map. Aircraft metal and electronics disturb the phone compass: once in level flight, hold the phone up with its back facing the nose (like taking a photo) and tap <b>Align nose</b>.</p>
+    <p class="hint">Needs motion and location permission, plus a data connection or a saved offline map.</p>
   </div>
 </section>
 
@@ -278,7 +281,7 @@ function renderSaved(){
     d.querySelector('b').textContent = r.name || 'Saved location';
     d.querySelector('span').textContent = `${r.lat.toFixed(5)}, ${r.lon.toFixed(5)} · ${new Date(r.t).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'})}`;
     d.onclick = e => { if(e.target.closest('.del')) return; selId = r.id; if(r.agl!=null){ $('tAgl').value = r.agl; store.set('aglFt', r.agl); } persistSaved(); renderSaved(); };
-    d.querySelector('.del').onclick = () => { saved = saved.filter(x => x.id!==r.id); if(selId===r.id) selId = saved[0] ? saved[0].id : null; persistSaved(); renderSaved(); };
+    d.querySelector('.del').onclick = () => { if(window.offReady && offMaps()[r.id] && !offBusy) deleteOffline(r); saved = saved.filter(x => x.id!==r.id); if(selId===r.id) selId = saved[0] ? saved[0].id : null; persistSaved(); renderSaved(); };
     box.appendChild(d);
   });
   const r = selected();
@@ -287,10 +290,11 @@ function renderSaved(){
   if(r){
     $('selInfo').innerHTML = [
       ['Position', `${r.lat.toFixed(6)}, ${r.lon.toFixed(6)}`],
-      ['Accuracy', r.src==='map' ? 'Map' : `±${Math.round(r.acc)} m (${r.n} fix${r.n===1?"":"es"})`],
+      ['Accuracy', r.src==='map' ? 'map' : `±${Math.round(r.acc)} m (${r.n} fix${r.n===1?"":"es"})`],
       ['GPS altitude', r.gpsAlt!=null ? `${fmtFt(r.gpsAlt)}${r.gpsAltAcc!=null ? ' ±'+Math.round(r.gpsAltAcc/FT)+' ft' : ''}` : 'n/a'],
       ['Terrain elev', r.terrain!=null ? `${fmtFt(r.terrain)} MSL` : 'not loaded yet'],
       ...(r.agl ? [['Height offset', `${Math.round(r.agl)} ft`]] : []),
+      ['Offline map', window.offReady && offMaps()[r.id] ? 'Yes' : 'No'],
     ].map(x => `<span>${x[0]}</span><span>${x[1]}</span>`).join('');
   }
 }
@@ -841,10 +845,12 @@ const IDB = (() => {
   const tx = async (name, mode, fn) => { const db = await open(); return new Promise((res, rej) => {
     const t = db.transaction(name, mode), req = fn(t.objectStore(name));
     t.oncomplete = () => res(req ? req.result : undefined); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); };
-  return { get:(n,k) => tx(n,'readonly',st => st.get(k)), put:(n,k,v) => tx(n,'readwrite',st => st.put(v,k)), clear:n => tx(n,'readwrite',st => st.clear()) };
+  return { get:(n,k) => tx(n,'readonly',st => st.get(k)), put:(n,k,v) => tx(n,'readwrite',st => st.put(v,k)), del:(n,k) => tx(n,'readwrite',st => st.delete(k)), clear:n => tx(n,'readwrite',st => st.clear()) };
 })();
 const ML_BASE = `https://unpkg.com/maplibre-gl@${ML_VER}/dist/`;
-const hasOffline = () => !!store.get('offlineInfo', null);
+// Offline maps, one per saved location: { [locationId]: { n, bytes, rNm, lat, lon, t } }
+const offMaps = () => store.get('offMaps', {}) || {};
+const hasOffline = () => Object.keys(offMaps()).length > 0;
 
 // Tile URL helpers: Esri is /tile/{z}/{y}/{x}, terrain is /{z}/{x}/{y}.png
 function tileParse(url){
@@ -929,10 +935,10 @@ const fmtMB = b => (b/1048576).toFixed(b < 10485760 ? 1 : 0) + ' MB';
 function offStatus(msg, ok){ const el = $('offStat'); el.textContent = msg; el.className = 'savestat' + (ok ? ' ok' : ''); }
 function offRadius(){ const v = store.get('offR', 10); return [10,20,30,40].includes(v) ? v : 10; }
 function renderOffline(){
-  const info = store.get('offlineInfo', null), r = selected(), rNm = offRadius();
+  const r = selected(), info = r ? offMaps()[r.id] : null, rNm = offRadius();
   setSeg($('offR'), String(rNm));
   $('bOffDel').disabled = !info;
-  if(info) offStatus(`Saved ${info.n.toLocaleString()} tiles · ${fmtMB(info.bytes)} · ${info.rNm} nm around ${info.name}`, true);
+  if(info) offStatus(`Saved ${info.n.toLocaleString()} tiles · ${fmtMB(info.bytes)} · ${info.rNm} nm around ${r.name || 'this location'}`, true);
   else if(r) offStatus(`About ${offlinePlan(r.lat, r.lon, rNm).length.toLocaleString()} tiles to save around ${r.name || 'the selected target'}.`, false);
   else offStatus('Save or pick a target first.', false);
 }
@@ -950,34 +956,57 @@ $('bOffSave').onclick = async () => {
     for(const [k, f] of [['main','maplibre-gl.mjs'], ['worker','maplibre-gl-worker.mjs'], ['css','maplibre-gl.css']]){
       const t = await (await fetch(ML_BASE + f)).text(); await IDB.put('lib', k, t); bytes += t.length;
     }
-    await IDB.clear('tiles');
+    const old = offMaps()[r.id];
     let i = 0;
     const worker = async () => {
       while(i < urls.length && !offStop){
         const u = urls[i++];
-        try{ const res = await fetch(u); if(!res.ok) throw 0; const b = await res.arrayBuffer(); await IDB.put('tiles', u, b); bytes += b.byteLength; }
+        try{ const hit = await IDB.get('tiles', u).catch(() => null); if(hit){ bytes += hit.byteLength || 0; done++; continue; }
+          const res = await fetch(u); if(!res.ok) throw 0; const b = await res.arrayBuffer(); await IDB.put('tiles', u, b); bytes += b.byteLength; }
         catch(e){ failed++; }
         done++;
         if(done % 10 === 0 || done === urls.length) offStatus(`Saving ${done.toLocaleString()} / ${urls.length.toLocaleString()} tiles · ${fmtMB(bytes)}`, false);
       }
     };
     await Promise.all(Array.from({ length: 6 }, worker));
-    store.set('offlineInfo', { n: done - failed, bytes, rNm, name: r.name || 'target', lat: r.lat, lon: r.lon, t: Date.now() });
-    renderOffline();
+    const m = offMaps(); m[r.id] = { n: done - failed, bytes, rNm, lat: r.lat, lon: r.lon, t: Date.now() }; store.set('offMaps', m);
+    if(old && old.rNm !== rNm){ const keep = new Set(urls); await pruneTiles(offlinePlan(old.lat, old.lon, old.rNm).filter(u => !keep.has(u)), r.id); }
+    renderSaved();
     if(offStop) offStatus(`Stopped. Saved ${(done - failed).toLocaleString()} tiles · ${fmtMB(bytes)}.`, true);
     else if(failed) offStatus(`Saved ${(done - failed).toLocaleString()} tiles · ${fmtMB(bytes)}. ${failed} failed; save again to retry.`, true);
   }catch(e){
     offStatus('Saving failed. Check the connection and storage space.', false);
   }
-  offBusy = false; $('bOffSave').textContent = 'Save map'; $('bOffDel').disabled = !store.get('offlineInfo', null);
+  offBusy = false; $('bOffSave').textContent = 'Download'; renderSaved();
 };
+// Remove tiles that no other location's offline map still uses
+async function pruneTiles(list, exceptId){
+  const m = offMaps(), used = new Set();
+  Object.entries(m).forEach(([id, o]) => { if(id !== String(exceptId)) offlinePlan(o.lat, o.lon, o.rNm).forEach(u => used.add(u)); });
+  for(const u of list) if(!used.has(u)) await IDB.del('tiles', u).catch(() => {});
+}
+async function deleteOffline(r){
+  const m = offMaps(), o = m[r.id]; if(!o) return;
+  delete m[r.id]; store.set('offMaps', m);
+  try{
+    if(!hasOffline()){ await IDB.clear('tiles'); await IDB.clear('lib'); }
+    else await pruneTiles(offlinePlan(o.lat, o.lon, o.rNm), r.id);
+  }catch(e){}
+}
 $('bOffDel').onclick = async () => {
-  if(offBusy) return;
-  try{ await IDB.clear('tiles'); await IDB.clear('lib'); }catch(e){}
-  store.set('offlineInfo', null); renderOffline();
+  const r = selected(); if(offBusy || !r) return;
+  await deleteOffline(r); renderSaved();
 };
+// Older versions kept one offline map; attach it to the matching saved location
+(() => {
+  const o = store.get('offlineInfo', null); if(!o) return;
+  const r = saved.find(x => Math.abs(x.lat - o.lat) < 1e-7 && Math.abs(x.lon - o.lon) < 1e-7);
+  if(r){ const m = offMaps(); m[r.id] = { n:o.n, bytes:o.bytes, rNm:o.rNm, lat:o.lat, lon:o.lon, t:o.t }; store.set('offMaps', m); }
+  else if(!hasOffline()){ IDB.clear('tiles').catch(() => {}); IDB.clear('lib').catch(() => {}); }
+  store.set('offlineInfo', null);
+})();
 window.offReady = true;
-renderOffline();
+renderSaved();
 
 /* ---------------- Pick a location on the map ---------------- */
 let pickMap = null, pickMk = null, pickLL = null, pickLoading = false, pickMe = null, pickWatch = null, pickCentered = false;
@@ -993,20 +1022,21 @@ async function openPicker(){
         style:{ version:8, sources:{ sat:{ type:'raster', tileSize:256, maxzoom:19, tiles:['cached://https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], attribution:'Imagery © Esri, Maxar, Earthstar Geographics' },
           roads:{ type:'raster', tileSize:256, maxzoom:19, tiles:['cached://https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}'] },
           places:{ type:'raster', tileSize:256, maxzoom:19, tiles:['cached://https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'], attribution:'Labels © Esri' } }, layers:[{ id:'sat', type:'raster', source:'sat' },{ id:'roads', type:'raster', source:'roads' },{ id:'places', type:'raster', source:'places' }] } });
-      pickMap.addControl(new ml.NavigationControl({ showCompass:false }), 'top-right');
       pickMap.on('click', e => setPick(e.lngLat.lng, e.lngLat.lat));
     }catch(e){ $('pickInfo').textContent = 'Map unavailable (no connection).'; pickLoading = false; return; }
     pickLoading = false;
   } else pickMap.resize();
   // Show the device's GPS position and center on it when the picker opens
   pickCentered = false;
+  if(navigator.geolocation && pickWatch==null && !pickMe) $('pickLoc').classList.remove('hidden');
   if(navigator.geolocation && pickWatch==null) pickWatch = navigator.geolocation.watchPosition(p => {
     if(!pickMap) return;
+    $('pickLoc').classList.add('hidden');
     const ll = [p.coords.longitude, p.coords.latitude];
     if(!pickMe){ const el = document.createElement('div'); el.className = 'mk-me'; pickMe = new ml.Marker({ element: el }).setLngLat(ll).addTo(pickMap); }
     else pickMe.setLngLat(ll);
     if(!pickCentered){ pickCentered = true; pickMap.jumpTo({ center: ll, zoom: 15 }); }
-  }, () => {}, { enableHighAccuracy:true, timeout:15000, maximumAge:0 });
+  }, () => $('pickLoc').classList.add('hidden'), { enableHighAccuracy:true, timeout:15000, maximumAge:0 });
   if(!pickLL) $('pickInfo').textContent = 'Tap the map to place the target';
 }
 function setPick(lon, lat){
@@ -1019,6 +1049,7 @@ function setPick(lon, lat){
 $('bPick').onclick = openPicker;
 function closePicker(){
   $('picker').classList.add('hidden');
+  $('pickLoc').classList.add('hidden');
   if(pickWatch!=null){ navigator.geolocation.clearWatch(pickWatch); pickWatch = null; }
 }
 $('pickCancel').onclick = closePicker;
