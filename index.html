@@ -4,14 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#0b0f0d">
+<script>try{ if(JSON.parse(localStorage.getItem('skypoint.theme'))==='light') document.documentElement.dataset.theme = 'light'; }catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>SkyPoint AR</title>
 <style>
 :root{
   --bg:#0b0f0d; --panel:rgba(10,16,13,.78); --line:rgba(140,255,190,.18);
   --txt:#e6f2ea; --mute:#8fa79a; --hud:#7dffb0; --amber:#ffc24d; --red:#ff6b5e;
-  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;a
+  --hudrgb:125,255,176; --tick:230,242,234; --field:#111915; --onhud:#04170c; --glass:rgba(11,15,13,.86); --card:rgba(255,255,255,.02);
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+/* Light mode */
+:root[data-theme="light"]{
+  --bg:#eef3f0; --panel:rgba(255,255,255,.9); --line:rgba(20,80,50,.22);
+  --txt:#0f1f17; --mute:#55695e; --hud:#0e8a4a; --amber:#a35f00; --red:#c8372b;
+  --hudrgb:14,138,74; --tick:15,31,23; --field:#ffffff; --onhud:#ffffff; --glass:rgba(255,255,255,.9); --card:#ffffff;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:var(--bg);color:var(--txt);font-family:var(--sans);overflow:hidden;-webkit-tap-highlight-color:transparent}
@@ -24,18 +32,18 @@ button,input,select{font:inherit;color:inherit}
 h1{font-family:var(--mono);font-size:1.35rem;letter-spacing:.08em;color:var(--hud);display:flex;align-items:center;gap:10px}
 h1 svg{width:26px;height:26px}
 .sub{color:var(--mute);font-size:.9rem;line-height:1.4}
-.card{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px;background:rgba(255,255,255,.02)}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px;background:var(--card)}
 .card h2{font-size:.75rem;font-family:var(--mono);letter-spacing:.12em;color:var(--mute);text-transform:uppercase}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 label{display:flex;flex-direction:column;gap:5px;font-size:.8rem;color:var(--mute)}
-input,select{background:#111915;border:1px solid var(--line);border-radius:8px;padding:11px 10px;font-family:var(--mono);font-size:1rem;width:100%;min-width:0}
+input,select{background:var(--field);border:1px solid var(--line);border-radius:8px;padding:11px 10px;font-family:var(--mono);font-size:1rem;width:100%;min-width:0}
 input:focus,select:focus{outline:2px solid var(--hud);outline-offset:-1px}
 .seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{background:none;border:0;padding:9px 6px;font-size:.82rem;color:var(--mute);cursor:pointer}
-.seg button.on{background:rgba(125,255,176,.14);color:var(--hud)}
+.seg button.on{background:rgba(var(--hudrgb),.14);color:var(--hud)}
 .hint{font-size:.78rem;color:var(--mute);line-height:1.4}
 .hint b{color:var(--txt);font-weight:600}
-.btn{border:0;border-radius:10px;padding:14px;font-weight:700;letter-spacing:.04em;cursor:pointer;background:var(--hud);color:#04170c;font-size:1rem}
+.btn{border:0;border-radius:10px;padding:14px;font-weight:700;letter-spacing:.04em;cursor:pointer;background:var(--hud);color:var(--onhud);font-size:1rem}
 .row .btn{font-size:.95rem;padding:13px}
 .row2{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;align-items:end}
 #bOffDel:disabled{opacity:.35;cursor:default}
@@ -46,7 +54,7 @@ input:focus,select:focus{outline:2px solid var(--hud);outline-offset:-1px}
 .savestat.ok{color:var(--hud)}
 .saved{display:flex;flex-direction:column;gap:6px}
 .sv{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer;min-width:0}
-.sv.on{border-color:var(--hud);background:rgba(125,255,176,.08)}
+.sv.on{border-color:var(--hud);background:rgba(var(--hudrgb),.08)}
 .sv .nm{flex:1;min-width:0;display:flex;flex-direction:column}
 .sv .nm b{font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sv .nm span{font-family:var(--mono);font-size:.7rem;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -54,7 +62,7 @@ input:focus,select:focus{outline:2px solid var(--hud);outline-offset:-1px}
 .chip{border:1px solid var(--line);background:none;border-radius:999px;padding:6px 10px;font-family:var(--mono);font-size:.75rem;color:var(--txt);cursor:pointer}
 
 /* ---------- AR (same palette as the menu) ---------- */
-#ar{position:fixed;inset:0;background:var(--bg);--glass:rgba(11,15,13,.86)}
+#ar{position:fixed;inset:0;background:var(--bg)}
 #map3d{position:absolute;inset:0;background:var(--bg)}
 #map3dMsg{position:absolute;left:16px;right:76px;top:40%;text-align:center;font-family:var(--mono);font-size:.8rem;color:var(--mute);pointer-events:none}
 #overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -65,20 +73,20 @@ input:focus,select:focus{outline:2px solid var(--hud);outline-offset:-1px}
 .cell .v{font-family:var(--mono);font-size:clamp(.66rem,3.3vw,1.1rem);color:var(--hud);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cell .v small{font-size:.65em;color:var(--mute)}
 #guide{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 62px);background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-family:var(--mono);font-size:clamp(.72rem,3.4vw,.9rem);color:var(--txt);white-space:nowrap;pointer-events:none;max-width:calc(100vw - 20px);overflow:hidden;text-overflow:ellipsis}
-#guide.ok{color:#04170c;background:var(--hud);border-color:var(--hud)}
+#guide.ok{color:var(--onhud);background:var(--hud);border-color:var(--hud)}
 .pill{font-family:var(--mono);font-size:.62rem;padding:3px 8px;border-radius:999px;background:var(--glass);border:1px solid var(--line);color:var(--mute)}
 .pill.good{color:var(--hud)} .pill.warn{color:var(--txt);border-style:dashed} .pill.bad{color:var(--red);border-color:rgba(255,107,94,.5)}
 #hudBot{bottom:0;padding:0 10px max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;pointer-events:auto}
 .bar{display:flex;gap:6px;align-items:stretch}
-.bar button{flex:1;background:#111915;border:1px solid var(--line);border-radius:10px;padding:10px 4px;font-family:var(--sans);font-size:clamp(.7rem,3.3vw,.85rem);color:var(--txt);cursor:pointer;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.bar button.pri{background:var(--hud);border-color:var(--hud);color:#04170c;font-weight:700}
-.bar button.on{color:var(--hud);border-color:rgba(125,255,176,.5)}
-.bar button.off.on{color:var(--hud);border-color:rgba(125,255,176,.5)}
+.bar button{flex:1;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 4px;font-family:var(--sans);font-size:clamp(.7rem,3.3vw,.85rem);color:var(--txt);cursor:pointer;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.bar button.pri{background:var(--hud);border-color:var(--hud);color:var(--onhud);font-weight:700}
+.bar button.on{color:var(--hud);border-color:rgba(var(--hudrgb),.5)}
+.bar button.off.on{color:var(--hud);border-color:rgba(var(--hudrgb),.5)}
 #offPanel{background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:10px 12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 #offPanel.hidden{display:none}
 #offPanel input{width:100%;accent-color:var(--hud)}
-.bar .off{flex:1;padding:10px 4px;display:flex;align-items:center;justify-content:center;background:#111915;border:1px solid var(--line);border-radius:10px;font-family:var(--mono);font-size:clamp(.68rem,3.2vw,.82rem);color:var(--txt);white-space:nowrap}
-.maplibregl-ctrl-attrib{font-size:9px!important;background:rgba(11,15,13,.7)!important;color:var(--mute)!important}
+.bar .off{flex:1;padding:10px 4px;display:flex;align-items:center;justify-content:center;background:var(--field);border:1px solid var(--line);border-radius:10px;font-family:var(--mono);font-size:clamp(.68rem,3.2vw,.82rem);color:var(--txt);white-space:nowrap}
+.maplibregl-ctrl-attrib{font-size:9px!important;background:var(--glass)!important;color:var(--mute)!important}
 .maplibregl-ctrl-attrib a{color:var(--mute)!important}
 /* altitude bar */
 #altBar{position:absolute;right:8px;width:45px;display:flex;flex-direction:column;align-items:stretch;gap:5px;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -90,11 +98,11 @@ input:focus,select:focus{outline:2px solid var(--hud);outline-offset:-1px}
 #altVal b{display:block;font-size:clamp(.5rem,2.4vw,.63rem);color:var(--hud);font-weight:600}
 #altVal span{display:block;font-size:.42rem;color:var(--mute);letter-spacing:.04em}
 #altTrack{position:relative;flex:1;min-height:24px;background:var(--glass);border:1px solid var(--line);border-radius:10px;cursor:ns-resize;overflow:hidden}
-#altFill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(to top,rgba(125,255,176,.28),rgba(125,255,176,.08))}
+#altFill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(to top,rgba(var(--hudrgb),.28),rgba(var(--hudrgb),.08))}
 #altThumb{position:absolute;left:3px;right:3px;height:4px;margin-top:-2px;background:var(--hud);border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
 #altGpsTick{position:absolute;left:0;width:12px;height:2px;margin-top:-1px;background:var(--txt);opacity:.9}
-.atk{position:absolute;right:0;height:1px;background:rgba(230,242,234,.25)}
-.atk.maj{background:rgba(230,242,234,.5)}
+.atk{position:absolute;right:0;height:1px;background:rgba(var(--tick),.25)}
+.atk.maj{background:rgba(var(--tick),.5)}
 .atl{position:absolute;right:3px;font-family:var(--mono);font-size:.45rem;color:var(--mute);transform:translateY(-110%)}
 #toast{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:var(--glass);border:1px solid var(--line);color:var(--txt);padding:8px 14px;border-radius:10px;font-size:.85rem;max-width:80vw;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;z-index:5}
 #toast.show{opacity:1}
@@ -119,7 +127,7 @@ input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;
 .pickbar .three .btn{font-size:clamp(.8rem,3.8vw,1rem);padding:14px 4px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pickbar .three .btn.set{border-color:var(--hud);color:var(--hud)}
 .mk-me{width:16px;height:16px;border-radius:50%;background:#3b9cff;border:3px solid #fff;box-shadow:0 0 0 6px rgba(59,156,255,.25),0 0 4px rgba(0,0,0,.6)}
-.mk-pick{width:22px;height:22px;border-radius:50%;border:3px solid var(--hud);background:rgba(125,255,176,.25);box-shadow:0 0 0 2px rgba(0,0,0,.5)}
+.mk-pick{width:22px;height:22px;border-radius:50%;border:3px solid var(--hud);background:rgba(var(--hudrgb),.25);box-shadow:0 0 0 2px rgba(0,0,0,.5)}
 </style>
 </head>
 <body>
@@ -216,6 +224,7 @@ input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;
 
   <div id="sheet" class="hidden">
     <h3>SETTINGS</h3>
+    <label>Theme<div class="seg" id="themeSeg"><button type="button" data-v="dark">Dark mode</button><button type="button" data-v="light">Light mode</button></div></label>
     <label>Field of view, long side (°): <span id="fovVal">66</span>
       <input type="range" id="fovRange" min="40" max="100" step="1" value="66"></label>
     <p class="hint">Wider shows more of the map; narrower zooms in.</p>
@@ -1176,6 +1185,14 @@ $('bLook').onclick = () => {
   });
   const up = () => { last = null; }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 })();
+// Theme: dark (default) or light
+function applyTheme(t){
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name="theme-color"]').content = t === 'light' ? '#eef3f0' : '#0b0f0d';
+  setSeg($('themeSeg'), t);
+}
+applyTheme(store.get('theme', 'dark'));
+bindSeg($('themeSeg'), v => { store.set('theme', v); applyTheme(v); });
 $('bResetOff').onclick = () => { setOffset(0); toast('Heading offset cleared'); };
 $('fovRange').oninput = e => { S.fov = Number(e.target.value); $('fovVal').textContent = S.fov; store.set('fov', S.fov); };
 
