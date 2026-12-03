@@ -88,9 +88,9 @@ input:focus,select:focus{outline:2px solid var(--hud);outline-offset:-1px}
 .bar button.pri{background:var(--hud);border-color:var(--hud);color:var(--onhud);font-weight:700}
 .bar button.on{font-weight:700;color:var(--hud);border-color:rgba(var(--hudrgb),.5)}
 .bar button.off.on{color:var(--hud);border-color:rgba(var(--hudrgb),.5)}
-#offPanel{background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:10px 12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#offPanel{background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:2px 12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 #offPanel.hidden{display:none}
-#offPanel input{width:100%;-webkit-appearance:none;appearance:none;background:none;height:28px;margin:0;padding:0;border:0;outline:none}
+#offPanel input{width:100%;-webkit-appearance:none;appearance:none;background:none;height:24px;margin:0;display:block;padding:0;border:0;outline:none}
 #offPanel input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,transparent calc(50% - 1px),rgba(var(--tick),.6) calc(50% - 1px),rgba(var(--tick),.6) calc(50% + 1px),transparent calc(50% + 1px)),rgba(var(--tick),.22)}
 #offPanel input::-moz-range-track{height:4px;border-radius:2px;background:rgba(var(--tick),.22)}
 #offPanel input::-moz-range-progress{background:transparent}
@@ -552,7 +552,15 @@ function ownAlt(){
 }
 function ownAltRaw(){
   if(S.altMode==='manual' && S.manualAltM!=null) return {m:S.manualAltM, src:'MAN'};
-  if(S.gps && S.gps.alt!=null) return {m:S.gps.alt, src:'GPS'};
+  if(S.gps && S.gps.alt!=null){
+    const b = S.altBlend;
+    if(b){
+      const t = (performance.now() - b.t0)/b.dur;
+      if(t < 1){ const e = t < .5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2)/2; return {m: b.from + (S.gps.alt - b.from)*e, src:'GPS'}; }
+      S.altBlend = null;
+    }
+    return {m:S.gps.alt, src:'GPS'};
+  }
   if(S.manualAltM!=null) return {m:S.manualAltM, src:'MAN*'};
   return null;
 }
@@ -622,6 +630,7 @@ function loop(now){
   }
 
   if(now - lastHud > 150){ lastHud = now; updateHud(info, R); renderAltBar(); }
+  else if(S.altBlend) renderAltBar();
 }
 
 function project(R, f, v){
@@ -829,6 +838,7 @@ function setManualAlt(ft, quiet){
   const minFt = minAltM()!=null ? Math.ceil(minAltM()/FT) : 0;
   ft = Math.max(minFt, Math.min(ALT_MAX_FT, Math.round(ft/50)*50));
   S.manualAltM = ft*FT; store.set('manualAltFt', ft);
+  S.altBlend = null;
   if(S.altMode !== 'manual'){ S.altMode = 'manual'; applyTargetElev(); }
   clearTimeout(S.altRevert);
   if(S.altLock !== 'manual') S.altRevert = setTimeout(backToGps, ALT_REVERT_MS);
@@ -836,10 +846,13 @@ function setManualAlt(ft, quiet){
 }
 // AUTO: manual changes hold for a few seconds, then GPS altitude takes over again
 const ALT_REVERT_MS = 5000;
+// Ease from the current altitude to GPS instead of jumping
+const ALT_BLEND_MS = 2000;
+function startAltBlend(){ const a = ownAlt(); S.altBlend = a ? { from: a.m, t0: performance.now(), dur: ALT_BLEND_MS } : null; }
 function backToGps(){
   clearTimeout(S.altRevert);
   if(S.altLock === 'manual' || S.altMode === 'gps') return;
-  S.altMode = 'gps'; applyTargetElev(); renderAltBar();
+  startAltBlend(); S.altMode = 'gps'; applyTargetElev(); renderAltBar();
 }
 (() => {
   const tr = $('altTrack'); let drag = false;
@@ -850,7 +863,7 @@ function backToGps(){
   tr.addEventListener('pointerup', end); tr.addEventListener('pointercancel', end);
   $('altVal').onclick = () => {
     clearTimeout(S.altRevert);
-    if(S.altLock === 'manual'){ S.altLock = 'auto'; store.set('altLock','auto'); S.altMode = 'gps'; toast('AUTO GPS'); }
+    if(S.altLock === 'manual'){ S.altLock = 'auto'; store.set('altLock','auto'); if(S.altMode !== 'gps') startAltBlend(); S.altMode = 'gps'; toast('AUTO GPS'); }
     else { const c = curAltFt(); if(S.manualAltM==null && c!=null){ S.manualAltM = c*FT; store.set('manualAltFt', Math.round(c)); }
       S.altLock = 'manual'; store.set('altLock','manual'); S.altMode = 'manual'; toast('MANUAL'); }
     applyTargetElev(); renderAltBar();
@@ -1199,7 +1212,7 @@ $('bLook').onclick = () => {
   if(S.freeLook){
     if(S.rot){ const d = camDir(S.rot); S.lookYaw = wrap360(Math.atan2(d[0], d[1])*R2D); S.lookPitch = clampP(Math.asin(Math.max(-1, Math.min(1, d[2])))*R2D); }
     look.yaw = S.lookYaw; look.pitch = S.lookPitch; look.vy = look.vp = 0;
-    freeLookRot(); toast('Free look: drag to look around');
+    freeLookRot(); toast('Drag to look around');
   } else if(S.rawAlpha!=null) S.rot = rotMatrix(S.rawAlpha - S.hdgOffset, S.beta, S.gamma);
 };
 (() => {
