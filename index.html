@@ -52,7 +52,7 @@ input:focus,select:focus{outline:2px solid var(--hud);outline-offset:-1px}
 .btn{border:0;border-radius:10px;padding:14px;font-weight:700;letter-spacing:.04em;cursor:pointer;background:var(--hud);color:var(--onhud);font-size:1rem}
 .row .btn{font-size:.95rem;padding:13px}
 .row2{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;align-items:end}
-#bOffDel:disabled{opacity:.35;cursor:default}
+#bOffDel:disabled,#bOffSave:disabled{opacity:.35;cursor:default}
 .btn.ghost{background:none;border:1px solid var(--line);color:var(--txt);font-weight:500;padding:10px;font-size:.85rem}
 .err{color:var(--red);font-size:.85rem;min-height:1em}
 .seg.seg4{grid-template-columns:repeat(4,1fr)}
@@ -105,12 +105,12 @@ input:focus,select:focus{outline:2px solid var(--hud);outline-offset:-1px}
 /* altitude bar */
 #altBar{position:absolute;right:8px;width:50px;display:flex;flex-direction:column;align-items:stretch;gap:5px;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
 #altBar button{background:var(--glass);border:1px solid var(--line);border-radius:10px;color:var(--txt);font-family:var(--mono);font-size:.95rem;padding:4px 0;cursor:pointer;flex:none}
-#altVal{flex:none}
+#altVal{flex:none;width:65px;align-self:flex-end}
 #altBar #altVal.man{border-color:var(--hud)}
 #altBar #altVal.man span{color:var(--hud)}
-#altVal{background:var(--glass);border:1px solid var(--line);border-radius:10px;text-align:center;padding:4px 0;font-family:var(--mono)}
-#altVal b{display:block;font-size:clamp(.5rem,2.4vw,.63rem);color:var(--hud);font-weight:600}
-#altVal span{display:block;font-size:.56rem;color:var(--mute);letter-spacing:.04em}
+#altVal{background:var(--glass);border:1px solid var(--line);border-radius:10px;text-align:center;padding:5px 0;font-family:var(--mono)}
+#altVal b{display:block;font-size:clamp(.65rem,3.1vw,.82rem);color:var(--hud);font-weight:600}
+#altVal span{display:block;font-size:.73rem;white-space:nowrap;color:var(--mute);letter-spacing:.04em}
 #altTrack{position:relative;flex:1;min-height:24px;background:var(--glass);border:1px solid var(--line);border-radius:10px;cursor:ns-resize;overflow:hidden}
 #altFill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(to top,rgba(var(--hudrgb),.28),rgba(var(--hudrgb),.08))}
 #altThumb{position:absolute;left:3px;right:3px;height:4px;margin-top:-2px;background:var(--hud);border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
@@ -238,9 +238,9 @@ input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;
     <div id="offReset" class="hidden"><button id="bResetOff" type="button">Reset to 0°</button></div>
     <div id="offPanel" class="hidden"><input type="range" id="offSlide" min="-180" max="180" step="1" value="0" aria-label="Heading offset"></div>
     <div class="bar">
-      <button id="bLook" type="button">Freelook</button>
+      <button id="bLook" type="button">Sensor</button>
       <button class="off" id="vOff" type="button">HDG OFS 0°</button>
-      <button class="pri" id="bAlign">Align nose</button>
+      <button class="pri" id="bAlign">Align heading</button>
     </div>
     <div class="bar">
       <button id="bMap">3D terrain</button>
@@ -335,7 +335,7 @@ function renderSaved(){
       ['GPS altitude', r.gpsAlt!=null ? `${fmtFt(r.gpsAlt)}${r.gpsAltAcc!=null ? ' ±'+Math.round(r.gpsAltAcc/FT)+' ft' : ''}` : 'n/a'],
       ['Terrain elev', r.terrain!=null ? `${fmtFt(r.terrain)} MSL` : 'not loaded yet'],
       ...(r.agl ? [['Height offset', `${Math.round(r.agl)} ft`]] : []),
-      ['Offline map', window.offReady && offMaps()[r.id] ? 'Yes' : 'No'],
+      ['Offline map', window.offReady && offMaps()[r.id] ? `${offMaps()[r.id].rNm} nm` : 'n/a'],
     ].map(x => `<span>${x[0]}</span><span>${x[1]}</span>`).join('');
   }
 }
@@ -634,8 +634,11 @@ function loop(now){
     info = {v, vTop, slant, ground, brg, elev, dh, hidden: ground > horizon, dip, alt};
   }
 
-  update3d(R);
-  if(R){
+  const roamView = S.mode === 'roam' || !!S.camBlend;
+  if(S.camBlend) stepCamBlend(now); else if(S.mode !== 'roam') update3d(R);
+  if(roamView){
+    if(info && map3Ready){ const s = map3.project([S.target.lon, S.target.lat]); drawTarget(R, 0, info, { c:{ x:s.x - W/2, y:H/2 - s.y }, front:true, x:s.x, y:s.y }); }
+  } else if(R){
     const f = focalPx();
     drawLevelLines(R, f, info ? info.dip : 0);
     drawCenter();
@@ -700,9 +703,9 @@ function drawBeam(R, f, info){
   ctx.closePath(); ctx.fill();
 }
 
-function drawTarget(R, f, info){
-  if(info.vTop) drawBeam(R, f, info);
-  const p = project(R, f, info.v);
+function drawTarget(R, f, info, pp){
+  if(!pp && info.vTop) drawBeam(R, f, info);
+  const p = pp || project(R, f, info.v);
   const margin = 40, topSafe = SAFE.top, botSafe = H - SAFE.bottom, rightEdge = SAFE.right;
   const onScreen = p.front && p.x>margin && p.x<rightEdge && p.y>topSafe && p.y<H-botSafe;
   const col = info.hidden ? '#ff6b5e' : '#7dffb0';
@@ -839,7 +842,8 @@ function renderAltBar(){
   const ft = a ? a.m/FT : null;
   $('altValNum').textContent = ft==null ? '--' : (ft >= 10000 ? (ft/1000).toFixed(1) + 'k' : Math.round(ft).toLocaleString());
   const isGps = S.altMode === 'gps';
-  $('altValSrc').textContent = S.freeLook ? 'FREELOOK' : S.altLock === 'manual' ? 'MANUAL' : 'AUTO';
+  const src = S.freeLook ? (S.mode === 'roam' ? 'FREE ROAM' : 'FREE LOOK') : S.altLock === 'manual' ? 'MANUAL' : 'AUTO', se = $('altValSrc');
+  if(se.textContent !== src){ se.textContent = src; se.style.fontSize = ''; const w = se.clientWidth - 4; if(se.scrollWidth > w) se.style.fontSize = (parseFloat(getComputedStyle(se).fontSize)*w/se.scrollWidth) + 'px'; }
   $('altVal').classList.toggle('man', S.altLock === 'manual' || S.freeLook);
   const f = ft==null ? 0 : Math.max(0, Math.min(1, ft/ALT_MAX_FT));
   $('altFill').style.height = (f*100) + '%';
@@ -992,7 +996,7 @@ function offRadius(){ const v = store.get('offR', 10); return [10,20,30,40].incl
 function renderOffline(){
   const r = selected(), info = r ? offMaps()[r.id] : null, rNm = offRadius();
   setSeg($('offR'), String(rNm));
-  $('bOffDel').disabled = !info;
+  $('bOffDel').disabled = !info; $('bOffSave').disabled = !!info;
   if(info) offStatus(`Saved ${info.n.toLocaleString()} tiles · ${fmtMB(info.bytes)} · ${info.rNm} nm around ${r.name || 'this location'}`, true);
   else if(r) offStatus(`About ${offlinePlan(r.lat, r.lon, rNm).length.toLocaleString()} tiles to save around ${r.name || 'the selected target'}.`, false);
   else offStatus('Save or pick a target first.', false);
@@ -1150,7 +1154,7 @@ async function init3d(){
         layers: [{ id:'sat', type:'raster', source:'sat' }],
         sky: { 'sky-color':'#5d8fc2', 'horizon-color':'#c9dced', 'fog-color':'#c9dced', 'sky-horizon-blend':0.6, 'horizon-fog-blend':0.6, 'fog-ground-blend':0.6, 'atmosphere-blend':0.8 } }
     });
-    map3.on('load', () => { map3Ready = true; applyTerrain(); $('map3dMsg').classList.add('hidden'); setPill('pMap','good','3D MAP'); });
+    map3.on('load', () => { map3Ready = true; applyTerrain(); if(S.mode === 'roam') setRoamGestures(true); $('map3dMsg').classList.add('hidden'); setPill('pMap','good','3D MAP'); });
     map3.on('error', e => { if(!map3Ready){ $('map3dMsg').textContent = 'Map tiles failed to load. Check the data connection.'; $('map3dMsg').classList.remove('hidden'); } });
     setTimeout(() => { if(!map3Ready){ $('map3dMsg').textContent = 'Still loading the 3D map… check the data connection.'; $('map3dMsg').classList.remove('hidden'); } }, 12000);
   }catch(e){
@@ -1179,14 +1183,43 @@ function update3d(R){
   const pos = S.gps ? [S.gps.lon, S.gps.lat] : null;
   if(!pos || !R){ if(!S.v3idle){ S.v3idle = true; map3.jumpTo({ center:[S.target.lon, S.target.lat], zoom:13, pitch:45, bearing:0, roll:0 }); } return; }
   S.v3idle = false;
-  const a = ownAlt();
+  applyPose(sensorPose(R));
+}
+// Camera pose from GPS position, altitude and the view rotation
+function sensorPose(R){
+  if(!S.gps || !R) return null;
+  const pos = [S.gps.lon, S.gps.lat], a = ownAlt();
   // Camera must stay above the terrain (GPS altitude on the ground can read below it)
   let ground = null; try{ ground = map3.queryTerrainElevation(pos); }catch(e){}
   const minAlt = (ground!=null ? ground : (S.tElevM||0)) + 3;
-  const alt = Math.max(a ? a.m : minAlt, minAlt);
   const pose = camPose(R);
-  const pitch = Math.max(0, Math.min(149, pose.pitch));
-  try{ map3.jumpTo(map3.calculateCameraOptionsFromCameraLngLatAltRotation(pos, alt, pose.hdg, pitch, pose.roll)); }catch(e){}
+  return { lng:pos[0], lat:pos[1], alt:Math.max(a ? a.m : minAlt, minAlt), hdg:pose.hdg, pitch:Math.max(0, Math.min(149, pose.pitch)), roll:pose.roll };
+}
+function applyPose(p){
+  if(!p) return;
+  try{ map3.jumpTo(map3.calculateCameraOptionsFromCameraLngLatAltRotation([p.lng, p.lat], p.alt, p.hdg, p.pitch, p.roll)); }catch(e){}
+}
+// Pose the map camera is in right now
+// (inverse of calculateCameraOptionsFromCameraLngLatAltRotation)
+function mapPose(){
+  const c = map3.getCenter(), el = map3.getCenterElevation(), pitch = map3.getPitch(), hdg = map3.getBearing();
+  const h = map3.getCanvas().clientHeight, fov = map3.getVerticalFieldOfView()*D2R;
+  const cm = ml.MercatorCoordinate.fromLngLat(c), dM = (h/2/Math.tan(fov/2)) / (512*Math.pow(2, map3.getZoom()));
+  const d = dM / cm.meterInMercatorCoordinateUnits(), pr = pitch*D2R, br = hdg*D2R;
+  const cam = new ml.MercatorCoordinate(cm.x - Math.sin(pr)*Math.sin(br)*dM, cm.y + Math.sin(pr)*Math.cos(br)*dM).toLngLat();
+  return { lng:cam.lng, lat:cam.lat, alt:el + d*Math.cos(pr), hdg, pitch, roll:map3.getRoll() };
+}
+// Smooth camera move between two poses; the goal can be live (a function)
+function startCamBlend(goal, ms, done){
+  if(!map3 || !map3Ready){ if(done) done(); return; }
+  S.camBlend = { from: mapPose(), goal, ms, t0: performance.now(), done };
+}
+function stepCamBlend(now){
+  const b = S.camBlend, t = Math.min(1, (now - b.t0)/b.ms), e = t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2;
+  const g = typeof b.goal === 'function' ? b.goal() : b.goal, f = b.from;
+  if(g) applyPose({ lng:f.lng + (g.lng - f.lng)*e, lat:f.lat + (g.lat - f.lat)*e, alt:f.alt + (g.alt - f.alt)*e,
+    hdg:wrap360(f.hdg + angDiff(g.hdg, f.hdg)*e), pitch:f.pitch + (g.pitch - f.pitch)*e, roll:f.roll + angDiff(g.roll, f.roll)*e });
+  if(t >= 1){ S.camBlend = null; if(b.done) b.done(); }
 }
 
 /* ---------------- Controls ---------------- */
@@ -1215,7 +1248,7 @@ const look = { yaw:0, pitch:-15, vy:0, vp:0, drag:false, raf:0, t:0 };
 const clampP = p => Math.max(-89, Math.min(89, p));
 function freeLookRot(){ S.rot = rotMatrix(-S.lookYaw, 90 + S.lookPitch, 0); }
 function lookStep(now){
-  look.raf = 0; if(!S.freeLook) return;
+  look.raf = 0; if(S.mode !== 'look') return;
   const dt = Math.min(50, now - (look.t || now)); look.t = now;
   if(!look.drag && (Math.abs(look.vy) > 0.002 || Math.abs(look.vp) > 0.002)){
     look.yaw += look.vy*dt; look.pitch = clampP(look.pitch + look.vp*dt);
@@ -1228,28 +1261,50 @@ function lookStep(now){
   if(look.drag || Math.abs(dy) > 0.01 || Math.abs(dp) > 0.01 || look.vy || look.vp) look.raf = requestAnimationFrame(lookStep);
 }
 const lookKick = () => { if(!look.raf){ look.t = 0; look.raf = requestAnimationFrame(lookStep); } };
+// View modes, cycled by one button: Sensor > Free look > Free roam > Sensor
+S.mode = 'sensor';
+const MODE_NAME = { sensor:'Sensor', look:'Free look', roam:'Free roam' };
+const CAM_BLEND_MS = 1200;
+function setRoamGestures(on){
+  if(!map3) return;
+  ['dragPan','touchZoomRotate','touchPitch','dragRotate','scrollZoom','doubleClickZoom'].forEach(h => on ? map3[h].enable() : map3[h].disable());
+}
 $('bLook').onclick = () => {
-  S.freeLook = !S.freeLook; $('bLook').classList.toggle('on', S.freeLook);
-  if(S.freeLook){
+  const next = S.mode === 'sensor' ? 'look' : S.mode === 'look' ? 'roam' : 'sensor';
+  S.mode = next; S.freeLook = next !== 'sensor';
+  $('bLook').textContent = MODE_NAME[next]; $('bLook').classList.toggle('on', S.freeLook);
+  if(next === 'look'){
+    S.camBlend = null;
     if(S.rot){ const d = camDir(S.rot); S.lookYaw = wrap360(Math.atan2(d[0], d[1])*R2D); S.lookPitch = clampP(Math.asin(Math.max(-1, Math.min(1, d[2])))*R2D); }
     look.yaw = S.lookYaw; look.pitch = S.lookPitch; look.vy = look.vp = 0;
     clearTimeout(S.altRevert); const a = ownAlt(); if(a){ S.manualAltM = a.m; } if(S.manualAltM!=null){ S.altMode = 'manual'; applyTargetElev(); }
     freeLookRot(); toast('Drag to look around');
+  } else if(next === 'roam'){
+    // Glide to a tilted view from the aircraft, then hand the map to touch gestures
+    look.drag = false; look.vy = look.vp = 0;
+    if(map3 && map3Ready){
+      const p = mapPose(), from = S.gps ? { lng:S.gps.lon, lat:S.gps.lat } : p;
+      startCamBlend({ lng:from.lng, lat:from.lat, alt:p.alt, hdg:p.hdg, pitch:50, roll:0 }, CAM_BLEND_MS, () => { map3.setMaxPitch(85); setRoamGestures(true); });
+    }
+    toast('Drag to move the map');
   } else {
+    // Back to the sensors: glide from wherever the map is to the live view
+    setRoamGestures(false); if(map3){ map3.stop(); map3.setMaxPitch(150); }
     if(S.rawAlpha!=null) S.rot = rotMatrix(S.rawAlpha - S.hdgOffset, S.beta, S.gamma);
     if(S.altLock !== 'manual' && S.altMode !== 'gps'){ startAltBlend(); S.altMode = 'gps'; applyTargetElev(); }
+    startCamBlend(() => sensorPose(S.rot), CAM_BLEND_MS);
   }
   renderAltBar();
 };
 (() => {
   const el = $('map3d'); let last = null, hist = [];
   el.addEventListener('pointerdown', e => {
-    if(!S.freeLook) return;
+    if(S.mode !== 'look') return;
     last = [e.clientX, e.clientY]; hist = [[performance.now(), look.yaw, look.pitch]];
     look.drag = true; look.vy = look.vp = 0; el.setPointerCapture(e.pointerId); lookKick();
   });
   el.addEventListener('pointermove', e => {
-    if(!S.freeLook || !last) return;
+    if(S.mode !== 'look' || !last) return;
     const k = 2*Math.atan((H/2)/focalPx())*R2D / H;   // degrees per pixel
     look.yaw -= (e.clientX - last[0])*k;
     look.pitch = clampP(look.pitch + (e.clientY - last[1])*k);
