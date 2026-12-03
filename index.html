@@ -59,13 +59,12 @@ input:focus,select:focus{outline:2px solid var(--hud);outline-offset:-1px}
 #overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .hud{position:absolute;left:0;right:0;pointer-events:none}
 #hudTop{top:0;padding:max(10px,env(safe-area-inset-top)) 10px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.cell{background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:6px 6px 5px;min-width:0;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.cell{text-align:center;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:6px 6px 5px;min-width:0;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .cell .k{font-family:var(--mono);font-size:clamp(.55rem,2.4vw,.68rem);color:var(--mute);letter-spacing:.12em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cell .v{font-family:var(--mono);font-size:clamp(.66rem,3.3vw,1.1rem);color:var(--hud);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cell .v small{font-size:.65em;color:var(--mute)}
 #guide{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 62px);background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-family:var(--mono);font-size:clamp(.72rem,3.4vw,.9rem);color:var(--txt);white-space:nowrap;pointer-events:none;max-width:calc(100vw - 20px);overflow:hidden;text-overflow:ellipsis}
 #guide.ok{color:#04170c;background:var(--hud);border-color:var(--hud)}
-#status{position:absolute;left:10px;right:74px;top:calc(max(10px,env(safe-area-inset-top)) + 100px);display:flex;gap:5px;flex-wrap:wrap;justify-content:center;pointer-events:none}
 .pill{font-family:var(--mono);font-size:.62rem;padding:3px 8px;border-radius:999px;background:var(--glass);border:1px solid var(--line);color:var(--mute)}
 .pill.good{color:var(--hud)} .pill.warn{color:var(--txt);border-style:dashed} .pill.bad{color:var(--red);border-color:rgba(255,107,94,.5)}
 #hudBot{bottom:0;padding:0 10px max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;pointer-events:auto}
@@ -183,12 +182,6 @@ input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;
     <div class="cell"><div class="k">ABOVE TGT</div><div class="v" id="vDh">--</div></div>
   </div>
   <div id="guide">Waiting for sensors</div>
-  <div id="status">
-    <span class="pill warn" id="pMap">MAP …</span>
-    <span class="pill" id="pGps">GPS</span>
-    <span class="pill" id="pCmp">COMPASS</span>
-    <span class="pill" id="pElev">ELEV</span>
-  </div>
   <div id="toast"></div>
 
   <div id="altBar">
@@ -605,7 +598,8 @@ function loop(now){
     const hObs = Math.max(0, alt.m - S.tElevM), hTgt = Math.max(0, S.tAglM);
     const horizon = Math.sqrt(2*EARTH_R*hObs) + Math.sqrt(2*EARTH_R*hTgt);
     const dip = Math.acos(EARTH_R/(EARTH_R+hObs))*R2D;
-    info = {v, slant, ground, brg, elev, dh, hidden: ground > horizon, dip, alt};
+    const vTop = enu(g.lat, g.lon, alt.m, S.target.lat, S.target.lon, BEAM_TOP_FT*FT);
+    info = {v, vTop, slant, ground, brg, elev, dh, hidden: ground > horizon, dip, alt};
   }
 
   update3d(R);
@@ -657,10 +651,6 @@ function drawCenter(){
 function drawBeacon(x, y, t, hidden){
   const base = hidden ? [255,107,94] : [16,185,129], emis = hidden ? [150,40,30] : [5,150,105];
   const beam = hidden ? '255,107,94' : '52,211,153';
-  // light beam rising from the target point
-  const bh = 120, g = ctx.createLinearGradient(0, y, 0, y - bh);
-  g.addColorStop(0, `rgba(${beam},.45)`); g.addColorStop(1, `rgba(${beam},0)`);
-  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x-7, y); ctx.lineTo(x+7, y); ctx.lineTo(x+1.5, y-bh); ctx.lineTo(x-1.5, y-bh); ctx.closePath(); ctx.fill();
   // ground point
   ctx.fillStyle = `rgba(${beam},.9)`; ctx.beginPath(); ctx.ellipse(x, y, 7, 3, 0, 0, Math.PI*2); ctx.fill();
   // octahedron, spinning about its vertical axis and bobbing
@@ -688,7 +678,29 @@ function drawBeacon(x, y, t, hidden){
   ctx.restore();
 }
 
+// Light beam from the target up to BEAM_TOP_FT (MSL), clipped to what's in front of the camera
+const BEAM_TOP_FT = 14000;
+function drawBeam(R, f, info){
+  let a = toCam(R, info.v), b = toCam(R, info.vTop); const near = 1;
+  if(a.z < near && b.z < near) return;
+  const clip = (p, q) => { const t = (near - p.z)/(q.z - p.z); return { x:p.x+(q.x-p.x)*t, y:p.y+(q.y-p.y)*t, z:near, cut:true }; };
+  let ta = 0, tb = 1;
+  if(a.z < near){ ta = (near - a.z)/(b.z - a.z); a = clip(a, b); }
+  if(b.z < near){ tb = (near - a.z)/(b.z - a.z); b = clip(b, a); }
+  const A = [W/2 + f*a.x/a.z, H/2 - f*a.y/a.z], B = [W/2 + f*b.x/b.z, H/2 - f*b.y/b.z];
+  const len = Math.hypot(B[0]-A[0], B[1]-A[1]); if(len < 1) return;
+  const nx = -(B[1]-A[1])/len, ny = (B[0]-A[0])/len;
+  const wa = 7 - 5.5*ta, wb = 7 - 5.5*tb;                  // wide at the ground, thin at the top
+  const col = info.hidden ? '255,107,94' : '52,211,153';
+  const g = ctx.createLinearGradient(A[0], A[1], B[0], B[1]);
+  g.addColorStop(0, `rgba(${col},${(.45 - .3*ta).toFixed(2)})`); g.addColorStop(1, `rgba(${col},${(.45 - .3*tb).toFixed(2)})`);
+  ctx.fillStyle = g; ctx.beginPath();
+  ctx.moveTo(A[0]+nx*wa, A[1]+ny*wa); ctx.lineTo(B[0]+nx*wb, B[1]+ny*wb); ctx.lineTo(B[0]-nx*wb, B[1]-ny*wb); ctx.lineTo(A[0]-nx*wa, A[1]-ny*wa);
+  ctx.closePath(); ctx.fill();
+}
+
 function drawTarget(R, f, info){
+  if(info.vTop) drawBeam(R, f, info);
   const p = project(R, f, info.v);
   const margin = 40, topSafe = SAFE.top, botSafe = H - SAFE.bottom, rightEdge = SAFE.right;
   const onScreen = p.front && p.x>margin && p.x<rightEdge && p.y>topSafe && p.y<H-botSafe;
@@ -784,10 +796,11 @@ function fmtDistHtml(m){
 
 /* ---------------- Layout ---------------- */
 function layout(){
-  const st = $('status').getBoundingClientRect(), hb = $('hudBot').getBoundingClientRect();
-  const top = Math.round(st.bottom + 8), bot = Math.round(window.innerHeight - hb.top + 8);
+  const ht = $('hudTop').getBoundingClientRect(), hb = $('hudBot').getBoundingClientRect(), gd = $('guide').getBoundingClientRect();
+  const mp = $('mapPanel'), lowRef = mp.classList.contains('hidden') ? $('bAlign').getBoundingClientRect().top : mp.getBoundingClientRect().top;
+  const top = Math.round(ht.bottom + 8), bot = Math.round(window.innerHeight - lowRef + 8);
   const ab = $('altBar'); ab.style.top = top + 'px'; ab.style.bottom = bot + 'px';
-  SAFE.top = top + 10; SAFE.bottom = hb.top - 10; SAFE.right = ab.getBoundingClientRect().left - 12;
+  SAFE.top = Math.round(gd.bottom + 10); SAFE.bottom = hb.top - 10; SAFE.right = ab.getBoundingClientRect().left - 12;
   buildAltTicks();
 }
 $('bMap').onclick = () => {
@@ -1062,7 +1075,7 @@ function update3d(R){
 }
 
 /* ---------------- Controls ---------------- */
-function setPill(id, cls, txt){ const el=$(id); el.className = 'pill ' + cls; el.textContent = txt; }
+function setPill(id, cls, txt){ const el=$(id); if(!el) return; el.className = 'pill ' + cls; el.textContent = txt; }
 let toastT;
 function toast(msg){ const t=$('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('show'), 3200); }
 function updateOffLabel(){ $('vOff').textContent = `HDG OFS ${S.hdgOffset>0?'+':''}${Math.round(S.hdgOffset)}°`; $('offRange').value = Math.round(S.hdgOffset); }
