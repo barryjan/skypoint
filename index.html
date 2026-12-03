@@ -90,7 +90,9 @@ input:focus,select:focus{outline:2px solid var(--hud);outline-offset:-1px}
 .bar button.off.on{color:var(--hud);border-color:rgba(var(--hudrgb),.5)}
 #offPanel{background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:2px 12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 #offPanel.hidden{display:none}
-#bResetOff{display:block;margin:6px auto 2px;background:none;border:1px solid var(--line);border-radius:8px;padding:5px 14px;font-family:var(--mono);font-size:.75rem;color:var(--txt);cursor:pointer}
+#offReset{display:flex;justify-content:center}
+#offReset.hidden{display:none}
+#bResetOff{display:block;background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:8px;padding:5px 14px;font-family:var(--mono);font-size:.75rem;color:var(--txt);cursor:pointer}
 #offPanel input{width:100%;-webkit-appearance:none;appearance:none;background:none;height:24px;margin:0;display:block;padding:0;border:0;outline:none}
 #offPanel input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,transparent calc(50% - 1px),rgba(var(--tick),.6) calc(50% - 1px),rgba(var(--tick),.6) calc(50% + 1px),transparent calc(50% + 1px)),rgba(var(--tick),.22)}
 #offPanel input::-moz-range-track{height:4px;border-radius:2px;background:rgba(var(--tick),.22)}
@@ -170,7 +172,7 @@ input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;
 
     <div class="card">
       <h2>Target</h2>
-      <label>Name (optional)<input id="tname" placeholder="Landing area" autocomplete="off"></label>
+      <label>Name (optional)<input id="tname" placeholder="Location" autocomplete="off"></label>
       <div class="row"><button class="btn" id="bSave" type="button">Device</button><button class="btn ghost" id="bPick" type="button">Map</button></div>
       <div class="savestat hidden" id="saveStat"></div>
       <div class="saved" id="savedList"></div>
@@ -233,7 +235,8 @@ input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;
   </div>
 
   <div class="hud" id="hudBot">
-    <div id="offPanel" class="hidden"><button id="bResetOff" class="hidden" type="button">Reset to 0°</button><input type="range" id="offSlide" min="-180" max="180" step="1" value="0" aria-label="Heading offset"></div>
+    <div id="offReset" class="hidden"><button id="bResetOff" type="button">Reset to 0°</button></div>
+    <div id="offPanel" class="hidden"><input type="range" id="offSlide" min="-180" max="180" step="1" value="0" aria-label="Heading offset"></div>
     <div class="bar">
       <button id="bLook" type="button">Free look</button>
       <button class="off" id="vOff" type="button">HDG OFS 0°</button>
@@ -1191,15 +1194,18 @@ function setPill(id, cls, txt){ const el=$(id); if(!el) return; el.className = '
 let toastT;
 function toast(msg){ const t=$('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('show'), 3200); }
 function updateOffLabel(){ $('vOff').textContent = `HDG OFS ${S.hdgOffset>0?'+':''}${Math.round(S.hdgOffset)}°`; $('offSlide').value = Math.round(S.hdgOffset);
-  const rb = $('bResetOff'), hide = Math.round(S.hdgOffset) === 0;
-  if(rb.classList.contains('hidden') !== hide){ rb.classList.toggle('hidden', hide); if(S.running){ layout(); renderAltBar(); } } }
+  syncOffReset(); }
+function syncOffReset(){
+  const rb = $('offReset'), hide = Math.round(S.hdgOffset) === 0 || $('offPanel').classList.contains('hidden');
+  if(rb.classList.contains('hidden') !== hide){ rb.classList.toggle('hidden', hide); if(S.running){ layout(); renderAltBar(); } }
+}
 function setOffset(v){
   S.hdgOffset = Math.max(-180, Math.min(180, angDiff(v, 0)));
   store.set('hdgOffset', S.hdgOffset); updateOffLabel();
   if(S.rawAlpha!=null && !S.freeLook){ S.rot = rotMatrix(S.rawAlpha - S.hdgOffset, S.beta, S.gamma); }
 }
-function closeOffPanel(){ $('offPanel').classList.add('hidden'); $('vOff').classList.remove('on'); }
-$('vOff').onclick = () => { const p = $('offPanel'); p.classList.toggle('hidden'); $('vOff').classList.toggle('on', !p.classList.contains('hidden')); layout(); renderAltBar(); };
+function closeOffPanel(){ $('offPanel').classList.add('hidden'); $('vOff').classList.remove('on'); syncOffReset(); }
+$('vOff').onclick = () => { const p = $('offPanel'); p.classList.toggle('hidden'); $('vOff').classList.toggle('on', !p.classList.contains('hidden')); syncOffReset(); layout(); renderAltBar(); };
 $('offSlide').oninput = e => setOffset(Number(e.target.value));
 
 // Free look: drag the view instead of following the motion sensors.
