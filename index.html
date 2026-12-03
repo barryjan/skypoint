@@ -3,8 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#0b0f0d">
-<script>try{ if(JSON.parse(localStorage.getItem('skypoint.theme'))==='light') document.documentElement.dataset.theme = 'light'; }catch(e){}</script>
+<meta name="theme-color" content="#111214">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SkyPoint">
@@ -21,12 +20,6 @@
   --ease:cubic-bezier(.22,1,.36,1);
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
   --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-}
-/* Light mode */
-:root[data-theme="light"]{
-  --bg:#f4f4f5; --panel:rgba(255,255,255,.9); --line:rgba(23,23,23,.1);
-  --txt:#171717; --mute:#5b5b61; --hud:#0b7a41; --amber:#a35f00; --red:#dc2626; --good:#16a34a;
-  --hudrgb:11,122,65; --tick:23,23,23; --field:#ffffff; --raise:#ececee; --onhud:#ffffff; --glass:rgba(255,255,255,.9); --card:#ffffff;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:var(--bg);color:var(--txt);font-family:var(--sans);overflow:hidden;-webkit-tap-highlight-color:transparent}
@@ -259,7 +252,6 @@ input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;
 
   <div id="sheet" class="hidden">
     <h3>Settings</h3>
-    <label>Theme<div class="seg" id="themeSeg"><button type="button" data-v="dark">Dark mode</button><button type="button" data-v="light">Light mode</button></div></label>
     <label><span class="lrow">Field of view, long side<b><span id="fovVal">66</span>°</b></span>
       <input type="range" id="fovRange" min="40" max="100" step="1" value="66"></label>
     <p class="hint">Wider shows more of the map; narrower zooms in.</p>
@@ -1365,14 +1357,6 @@ $('bCopy').onclick = async () => {
   }
 };
 
-// Theme: dark (default) or light
-function applyTheme(t){
-  document.documentElement.dataset.theme = t;
-  document.querySelector('meta[name="theme-color"]').content = t === 'light' ? '#eef3f0' : '#0b0f0d';
-  setSeg($('themeSeg'), t);
-}
-applyTheme(store.get('theme', 'dark'));
-bindSeg($('themeSeg'), v => { store.set('theme', v); applyTheme(v); });
 $('bResetOff').onclick = () => { setOffset(0); };
 $('fovRange').oninput = e => { S.fov = Number(e.target.value); $('fovVal').textContent = S.fov; store.set('fov', S.fov); };
 
