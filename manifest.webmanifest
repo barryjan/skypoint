@@ -1,10 +1,11 @@
 {
-  "id": "./",
+  
   "name": "SkyPoint AR",
   "short_name": "SkyPoint",
+  "id": "/skypoint/",
   "description": "Save a target, then see it on a 3D map.",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "/skypoint/",
+  "scope": "/skypoint/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#2f66a8",
