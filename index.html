@@ -73,15 +73,6 @@ input:focus,select:focus{outline:2px solid var(--hud);outline-offset:-1px}
 .bar button.pri{background:var(--hud);border-color:var(--hud);color:#04170c;font-weight:700}
 .bar button.on{color:var(--hud);border-color:rgba(125,255,176,.5)}
 .bar .off{flex:1.2;display:flex;align-items:center;justify-content:center;background:#111915;border:1px solid var(--line);border-radius:10px;font-family:var(--mono);font-size:clamp(.68rem,3.2vw,.82rem);color:var(--txt);white-space:nowrap}
-#mapPanel{position:relative;height:clamp(110px,26vh,260px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#111915}
-#map{position:absolute;inset:0}
-#mapMsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:.75rem;color:var(--mute);text-align:center;padding:10px;pointer-events:none}
-#bFit{position:absolute;left:8px;top:8px;z-index:2;background:var(--glass);border:1px solid var(--line);border-radius:8px;color:var(--txt);font-family:var(--mono);font-size:.7rem;padding:6px 9px;cursor:pointer}
-#bFit.on{color:var(--hud);border-color:rgba(125,255,176,.5)}
-.mk-tgt{width:26px;height:26px;border:2.5px solid var(--hud);border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.5);position:relative}
-.mk-tgt::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--hud)}
-.mk-ac{width:30px;height:30px}
-.mk-ac svg{width:100%;height:100%;filter:drop-shadow(0 0 2px rgba(0,0,0,.8))}
 .maplibregl-ctrl-attrib{font-size:9px!important;background:rgba(11,15,13,.7)!important;color:var(--mute)!important}
 .maplibregl-ctrl-attrib a{color:var(--mute)!important}
 /* altitude bar */
@@ -139,7 +130,7 @@ input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-label="SkyPoint AR"><circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>
       SKYPOINT AR
     </h1>
-    <p class="sub">Save a target, then see it on a live 3D map.</p>
+    <p class="sub">Save a target, then see it on a 3D map.</p>
 
     <div class="card">
       <h2>Target</h2>
@@ -164,10 +155,10 @@ input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;
 
     <div class="card">
       <h2>Offline map</h2>
-      <p class="hint" style="margin:0">Save the satellite map and terrain around the selected target so the 3D map works without cell data. Open the app before losing signal and keep the tab open.</p>
+      <p class="hint" style="margin:0">Save the satellite map and terrain around the selected target so the 3D map works without cell data.</p>
       <div>
         <label style="margin-bottom:5px">Detail radius</label>
-        <div class="seg seg4" id="offR"><button data-v="5">5 nm</button><button data-v="10">10 nm</button><button data-v="20">20 nm</button><button data-v="40">40 nm</button></div>
+        <div class="seg seg4" id="offR"><button data-v="10">10 nm</button><button data-v="20">20 nm</button><button data-v="30">30 nm</button><button data-v="40">40 nm</button></div>
       </div>
       <div class="row"><button class="btn ghost" id="bOffSave" type="button">Save map</button><button class="btn ghost" id="bOffDel" type="button">Delete</button></div>
       <div class="savestat" id="offStat"></div>
@@ -175,7 +166,6 @@ input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;
 
     <div class="err" id="err"></div>
     <button class="btn" id="start">Start AR</button>
-    <button class="btn ghost" id="startDbg" type="button">Debug AR</button>
     <p class="hint">Needs motion and location permission, plus a data connection or a saved offline map. Aircraft metal and electronics disturb the phone compass: once in level flight, hold the phone up with its back facing the nose (like taking a photo) and tap <b>Align nose</b>.</p>
   </div>
 </section>
@@ -201,7 +191,6 @@ input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;
   </div>
 
   <div class="hud" id="hudBot">
-    <div id="mapPanel"><div id="map"></div><div id="mapMsg">Loading map…</div><button id="bFit" class="on">FOLLOW</button></div>
     <div class="bar">
       <button id="bNudgeL">◀ 2°</button>
       <div class="off" id="vOff">HDG OFS 0°</div>
@@ -209,7 +198,7 @@ input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;
       <button class="pri" id="bAlign">Align nose</button>
     </div>
     <div class="bar">
-      <button id="bMap">Map</button>
+      <button id="bMap">3D terrain</button>
       <button id="bMore">Settings</button>
       <button id="bBack">Target</button>
     </div>
@@ -381,14 +370,10 @@ function applyTargetElev(){
   renderSaved();
 })();
 
-// Debug: aircraft fixed at Teterboro Airport (KTEB); drag the view if there are no motion sensors
-const KTEB = { lat: 40.8501, lon: -74.0608, elevM: 9*0.3048 };
-$('startDbg').addEventListener('click', () => { S.debug = true; startAR(); });
-$('start').addEventListener('click', () => { S.debug = false; startAR(); });
+$('start').addEventListener('click', () => startAR());
 async function startAR(){
   $('err').textContent = '';
   let r = selected();
-  if(!r && S.debug) r = { id:'kteb', name:'Teterboro (KTEB)', lat:KTEB.lat, lon:KTEB.lon, acc:0, n:0, src:'map', gpsAlt:null, gpsAltAcc:null, terrain:KTEB.elevM, t:Date.now() };
   if(!r) return void ($('err').textContent = 'Save a location first.');
   S.target = r;
   const agl = num($('tAgl').value);
@@ -415,28 +400,20 @@ async function enterAR(){
   updateOffLabel();
   S.running = true;
   init3d();
-  if(S.debug) startDebugGPS(); else startGPS();
+  startGPS();
   startOrientation(); fetchElevation(); requestWake();
-  resize(); layout(); renderAltBar(); initMap(); requestAnimationFrame(loop);
+  resize(); layout(); renderAltBar(); requestAnimationFrame(loop);
 }
 function exitAR(){
   S.running = false;
   if(S.geoId!=null){ navigator.geolocation.clearWatch(S.geoId); S.geoId=null; }
   if(S.wake){ S.wake.release().catch(()=>{}); S.wake=null; }
   $('sheet').classList.add('hidden');
-  if(S.debug){ S.debug = false; S.gps = null; S.altMode = S.altLock==='manual' ? 'manual' : 'gps'; }
   $('ar').classList.add('hidden'); $('setup').classList.remove('hidden');
   renderSaved();
 }
 $('bBack').onclick = exitAR;
 
-function startDebugGPS(){
-  S.gps = { lat:KTEB.lat, lon:KTEB.lon, alt:null, altAcc:null, acc:5, heading:null, speed:0, t:Date.now() };
-  setPill('pGps','warn','DEBUG KTEB');
-  if(S.manualAltM==null) S.manualAltM = 3000*FT;
-  S.altMode = 'manual';
-  if(S.dbgHdg==null){ S.dbgHdg = 0; S.dbgEl = -20; }
-}
 function startGPS(){
   if(!('geolocation' in navigator)){ setPill('pGps','bad','NO GPS'); return; }
   setPill('pGps','warn','GPS …');
@@ -474,9 +451,9 @@ document.addEventListener('visibilitychange', () => { if(S.running && document.v
 /* ---------------- Orientation ---------------- */
 function startOrientation(){
   setPill('pCmp','warn','COMPASS …');
-  const onAbs = e => { if(e.alpha==null) return; S.realOri = true; S.absolute = true; handleOri(e.alpha, e.beta, e.gamma); };
+  const onAbs = e => { if(e.alpha==null) return; S.absolute = true; handleOri(e.alpha, e.beta, e.gamma); };
   const onRel = e => {
-    if(e.alpha==null) return; S.realOri = true;
+    if(e.alpha==null) return;
     if(typeof e.webkitCompassHeading === 'number' && e.webkitCompassHeading >= 0){
       // iOS: alpha is relative; derive offset to magnetic north and smooth it
       const target = wrap360(360 - e.webkitCompassHeading - e.alpha);
@@ -488,26 +465,14 @@ function startOrientation(){
   };
   if('ondeviceorientationabsolute' in window) window.addEventListener('deviceorientationabsolute', onAbs);
   window.addEventListener('deviceorientation', onRel);
-  setTimeout(() => { if(S.debug && !S.realOri){ dbgLook(); setPill('pCmp','warn','DRAG TO LOOK'); } else if(S.rawAlpha==null) setPill('pCmp','bad','NO MOTION'); }, 1500);
+  setTimeout(() => { if(S.rawAlpha==null) setPill('pCmp','bad','NO MOTION'); }, 3000);
 }
 
-function dbgLook(){ S.absolute = true; handleOri(360 - S.dbgHdg, 90 + S.dbgEl, 0); }
-(() => {
-  const el = $('map3d'); let p = null;
-  el.addEventListener('pointerdown', e => { if(!S.debug || S.realOri) return; p = [e.clientX, e.clientY]; el.setPointerCapture(e.pointerId); });
-  el.addEventListener('pointermove', e => {
-    if(!p) return; const k = S.fov / Math.max(W, H);
-    S.dbgHdg = wrap360(S.dbgHdg - (e.clientX - p[0])*k); S.dbgEl = Math.max(-89, Math.min(60, S.dbgEl + (e.clientY - p[1])*k));
-    p = [e.clientX, e.clientY]; dbgLook();
-  });
-  const end = () => { p = null; }; el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
-})();
 function handleOri(alpha, beta, gamma){
   S.rawAlpha = alpha; S.beta = beta; S.gamma = gamma; S.lastOri = performance.now();
   const R = rotMatrix(alpha - S.hdgOffset, beta, gamma);
   if(!S.rot) S.rot = R;
   else { const k = 0.3; for(let i=0;i<9;i++) S.rot[i] += (R[i]-S.rot[i])*k; }
-  if(S.debug && !S.realOri) return;
   setPill('pCmp', S.absolute ? 'good' : 'warn', S.absolute ? 'COMPASS' : 'NO NORTH REF');
 }
 
@@ -590,7 +555,7 @@ function toCam(R, v){
   return { x: dx*c - dy*s, y: dx*s + dy*c, z: -dz };
 }
 
-let lastHud = 0, lastMap = 0, smoothPt = null;
+let lastHud = 0, smoothPt = null;
 const SAFE = {top:150, bottom:600, right:300};
 function loop(now){
   if(!S.running) return;
@@ -626,7 +591,6 @@ function loop(now){
   }
 
   if(now - lastHud > 150){ lastHud = now; updateHud(info, R); renderAltBar(); }
-  if(now - lastMap > 500){ lastMap = now; updateMap(info, R); }
 }
 
 function project(R, f, v){
@@ -788,18 +752,19 @@ function fmtDistHtml(m){
 /* ---------------- Layout ---------------- */
 function layout(){
   const ht = $('hudTop').getBoundingClientRect(), hb = $('hudBot').getBoundingClientRect(), gd = $('guide').getBoundingClientRect();
-  const mp = $('mapPanel'), lowRef = mp.classList.contains('hidden') ? $('bAlign').getBoundingClientRect().top : mp.getBoundingClientRect().top;
+  const lowRef = $('bAlign').getBoundingClientRect().top;
   const top = Math.round(ht.bottom + 8), bot = Math.round(window.innerHeight - lowRef + 8);
   const ab = $('altBar'); ab.style.top = top + 'px'; ab.style.bottom = bot + 'px';
   SAFE.top = Math.round(gd.bottom + 10); SAFE.bottom = hb.top - 10; SAFE.right = ab.getBoundingClientRect().left - 12;
   buildAltTicks();
 }
-$('bMap').onclick = () => {
-  const hid = $('mapPanel').classList.toggle('hidden');
-  $('bMap').classList.toggle('on', !hid); store.set('mapHidden2', hid);
-  layout(); if(map && !hid) map.resize();
-};
-if(store.get('mapHidden2', true)){ $('mapPanel').classList.add('hidden'); $('bMap').classList.remove('on'); }
+S.terrain3d = store.get('terrain3d', false);
+function applyTerrain(){
+  $('bMap').classList.toggle('on', S.terrain3d);
+  if(map3 && map3Ready){ try{ map3.setTerrain(S.terrain3d ? { source:'dem', exaggeration: 1 } : null); }catch(e){} }
+}
+$('bMap').classList.toggle('on', S.terrain3d);
+$('bMap').onclick = () => { S.terrain3d = !S.terrain3d; store.set('terrain3d', S.terrain3d); applyTerrain(); };
 
 /* ---------------- Altitude bar ---------------- */
 const ALT_MAX_FT = 20000;
@@ -850,7 +815,7 @@ function backToGps(){
   const at = e => { const r = tr.getBoundingClientRect(); return (1 - (e.clientY - r.top)/r.height) * ALT_MAX_FT; };
   tr.addEventListener('pointerdown', e => { drag = true; tr.setPointerCapture(e.pointerId); setManualAlt(at(e)); e.preventDefault(); });
   tr.addEventListener('pointermove', e => { if(drag) setManualAlt(at(e)); });
-  const end = () => { if(drag){ drag = false; toast(`Manual altitude ${Math.round(S.manualAltM/FT).toLocaleString()} ft`); } };
+  const end = () => { drag = false; };
   tr.addEventListener('pointerup', end); tr.addEventListener('pointercancel', end);
   $('altVal').onclick = () => {
     clearTimeout(S.altRevert);
@@ -861,83 +826,9 @@ function backToGps(){
   };
 })();
 
-/* ---------------- Map ---------------- */
-let map = null, ml = null, mkT = null, mkA = null, follow = true, lastFit = 0, mapLoading = false;
+/* ---------------- Map library ---------------- */
+let ml = null;
 const ML_VER = '6.20.0';
-async function initMap(){
-  if(map){ map.resize(); mkT && mkT.setLngLat([S.target.lon, S.target.lat]); lastFit = 0; return; }
-  if(mapLoading) return; mapLoading = true;
-  try{
-    await loadML();
-    map = new ml.Map({
-      container: 'map',
-      style: { version: 8,
-        sources: { sat: { type:'raster', tileSize:256, maxzoom:19,
-          tiles: ['cached://https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-          attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' } },
-        layers: [{ id:'sat', type:'raster', source:'sat' }] },
-      center: [S.target.lon, S.target.lat], zoom: 12,
-      attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false
-    });
-    map.touchZoomRotate.disableRotation();
-    map.on('load', () => {
-      const empty = { type:'FeatureCollection', features:[] };
-      map.addSource('cone', { type:'geojson', data: empty });
-      map.addSource('line', { type:'geojson', data: empty });
-      map.addLayer({ id:'cone-fill', type:'fill', source:'cone', paint:{ 'fill-color':'#7dffb0', 'fill-opacity':.16 } });
-      map.addLayer({ id:'cone-edge', type:'line', source:'cone', paint:{ 'line-color':'#7dffb0', 'line-opacity':.6, 'line-width':1 } });
-      map.addLayer({ id:'los', type:'line', source:'line', paint:{ 'line-color':'#e6f2ea', 'line-width':2, 'line-dasharray':[2,2] } });
-      $('mapMsg').classList.add('hidden');
-    });
-    map.on('error', () => {});
-    const te = document.createElement('div'); te.className = 'mk-tgt';
-    mkT = new ml.Marker({ element: te }).setLngLat([S.target.lon, S.target.lat]).addTo(map);
-    const ae = document.createElement('div'); ae.className = 'mk-ac';
-    ae.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2 L19 20 L12 16 L5 20 Z" fill="#e6f2ea" stroke="#0b0f0d" stroke-width="1.2" stroke-linejoin="round"/></svg>';
-    mkA = new ml.Marker({ element: ae, rotationAlignment: 'map' });
-    const stopFollow = e => { if(e && e.originalEvent){ follow = false; $('bFit').classList.remove('on'); } };
-    map.on('dragstart', stopFollow); map.on('zoomstart', stopFollow);
-  }catch(e){
-    $('mapMsg').textContent = 'Map unavailable (no connection). AR still works.'; $('mapMsg').classList.remove('hidden');
-  }
-  mapLoading = false;
-}
-$('bFit').onclick = () => { follow = !follow; $('bFit').classList.toggle('on', follow); lastFit = 0; };
-
-function destPt(lat, lon, brgDeg, distM){
-  const d = distM/EARTH_R, b = brgDeg*D2R, p1 = lat*D2R, l1 = lon*D2R;
-  const p2 = Math.asin(Math.sin(p1)*Math.cos(d) + Math.cos(p1)*Math.sin(d)*Math.cos(b));
-  const l2 = l1 + Math.atan2(Math.sin(b)*Math.sin(d)*Math.cos(p1), Math.cos(d) - Math.sin(p1)*Math.sin(p2));
-  return [l2*R2D, p2*R2D];
-}
-function updateMap(info, R){
-  if(!map || !map.isStyleLoaded() || !map.getSource('cone') || $('mapPanel').classList.contains('hidden')) return;
-  const g = S.gps;
-  if(!g){ return; }
-  const ac = [g.lon, g.lat];
-  mkA.setLngLat(ac); if(!mkA.added){ mkA.addTo(map); mkA.added = true; }
-  let hdg = null;
-  if(R){ const cd = camDir(R); hdg = wrap360(Math.atan2(cd[0], cd[1])*R2D); }
-  else if(g.heading!=null) hdg = g.heading;
-  mkA.setRotation(hdg==null ? 0 : hdg);
-  const dist = info ? info.ground : haversine(g.lat, g.lon, S.target.lat, S.target.lon);
-  map.getSource('line').setData({ type:'Feature', geometry:{ type:'LineString', coordinates:[ac, [S.target.lon, S.target.lat]] } });
-  if(hdg!=null){
-    const half = Math.atan((W/2)/focalPx())*R2D, L = Math.max(dist*1.25, 1500), pts = [ac];
-    for(let a = -half; a <= half + 0.01; a += half/8) pts.push(destPt(g.lat, g.lon, hdg + a, L));
-    pts.push(ac);
-    map.getSource('cone').setData({ type:'Feature', geometry:{ type:'Polygon', coordinates:[pts] } });
-  }
-  const now = performance.now();
-  if(follow && now - lastFit > 2500){
-    lastFit = now;
-    const b = new ml.LngLatBounds(ac, ac); b.extend([S.target.lon, S.target.lat]);
-    map.fitBounds(b, { padding: 36, maxZoom: 15, duration: 600 });
-  }
-}
-
-
-
 
 /* ---------------- Offline map storage (IndexedDB) ---------------- */
 const IDB = (() => {
@@ -1036,8 +927,9 @@ function offlinePlan(lat, lon, rNm){
 }
 const fmtMB = b => (b/1048576).toFixed(b < 10485760 ? 1 : 0) + ' MB';
 function offStatus(msg, ok){ const el = $('offStat'); el.textContent = msg; el.className = 'savestat' + (ok ? ' ok' : ''); }
+function offRadius(){ const v = store.get('offR', 10); return [10,20,30,40].includes(v) ? v : 10; }
 function renderOffline(){
-  const info = store.get('offlineInfo', null), r = selected(), rNm = store.get('offR', 10);
+  const info = store.get('offlineInfo', null), r = selected(), rNm = offRadius();
   setSeg($('offR'), String(rNm));
   $('bOffDel').disabled = !info;
   if(info) offStatus(`Saved ${info.n.toLocaleString()} tiles · ${fmtMB(info.bytes)} · ${info.rNm} nm around ${info.name}`, true);
@@ -1049,7 +941,7 @@ let offBusy = false, offStop = false;
 $('bOffSave').onclick = async () => {
   if(offBusy){ offStop = true; return; }
   const r = selected(); if(!r) return offStatus('Save or pick a target first.', false);
-  const rNm = store.get('offR', 10), urls = offlinePlan(r.lat, r.lon, rNm);
+  const rNm = offRadius(), urls = offlinePlan(r.lat, r.lon, rNm);
   offBusy = true; offStop = false; $('bOffSave').textContent = 'Stop'; $('bOffDel').disabled = true;
   if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   let done = 0, failed = 0, bytes = 0;
@@ -1172,7 +1064,7 @@ async function init3d(){
         layers: [{ id:'sat', type:'raster', source:'sat' }],
         sky: { 'sky-color':'#5d8fc2', 'horizon-color':'#c9dced', 'fog-color':'#c9dced', 'sky-horizon-blend':0.6, 'horizon-fog-blend':0.6, 'fog-ground-blend':0.6, 'atmosphere-blend':0.8 } }
     });
-    map3.on('load', () => { map3.setTerrain({ source:'dem', exaggeration: 1 }); map3Ready = true; $('map3dMsg').classList.add('hidden'); setPill('pMap','good','3D MAP'); });
+    map3.on('load', () => { map3Ready = true; applyTerrain(); $('map3dMsg').classList.add('hidden'); setPill('pMap','good','3D MAP'); });
     map3.on('error', e => { if(!map3Ready){ $('map3dMsg').textContent = 'Map tiles failed to load. Check the data connection.'; $('map3dMsg').classList.remove('hidden'); } });
     setTimeout(() => { if(!map3Ready){ $('map3dMsg').textContent = 'Still loading the 3D map… check the data connection.'; $('map3dMsg').classList.remove('hidden'); } }, 12000);
   }catch(e){
