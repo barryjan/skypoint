@@ -90,6 +90,7 @@ input:focus,select:focus{outline:2px solid var(--hud);outline-offset:-1px}
 .bar button.off.on{color:var(--hud);border-color:rgba(var(--hudrgb),.5)}
 #offPanel{background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:2px 12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 #offPanel.hidden{display:none}
+#bResetOff{display:block;margin:6px auto 2px;background:none;border:1px solid var(--line);border-radius:8px;padding:5px 14px;font-family:var(--mono);font-size:.75rem;color:var(--txt);cursor:pointer}
 #offPanel input{width:100%;-webkit-appearance:none;appearance:none;background:none;height:24px;margin:0;display:block;padding:0;border:0;outline:none}
 #offPanel input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,transparent calc(50% - 1px),rgba(var(--tick),.6) calc(50% - 1px),rgba(var(--tick),.6) calc(50% + 1px),transparent calc(50% + 1px)),rgba(var(--tick),.22)}
 #offPanel input::-moz-range-track{height:4px;border-radius:2px;background:rgba(var(--tick),.22)}
@@ -125,6 +126,12 @@ input:focus,select:focus{outline:2px solid var(--hud);outline-offset:-1px}
 .kv span:nth-child(odd){color:var(--mute)}
 .kv span:nth-child(even){text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;border:0}
+#qrModal{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(5,8,6,.6);padding:20px}
+#qrModal .qrcard{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:12px;width:min(320px,100%)}
+#qrModal h3{font-family:var(--mono);font-size:.85rem;letter-spacing:.1em;color:var(--hud)}
+#qrSvg{width:100%;height:auto;border-radius:8px;display:block}
+#qrModal .qrurl{font-family:var(--mono);font-size:clamp(.7rem,3.6vw,.85rem);color:var(--txt);text-align:center;word-break:break-all}
+#qrModal .btn{width:100%}
 .pickwrap{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column}
 #pickMap{flex:1;min-height:0;position:relative}
 #pickLoc{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;background:rgba(5,8,6,.6)}
@@ -142,6 +149,15 @@ input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;
 </style>
 </head>
 <body>
+
+<div id="qrModal" class="hidden">
+  <div class="qrcard">
+    <h3>SCAN TO OPEN</h3>
+    <svg id="qrSvg" viewBox="0 0 33 33" shape-rendering="crispEdges" aria-label="QR code for https://tinyurl.com/skypointar"><rect width="33" height="33" fill="#fff"/><path stroke="#000" d="M2 2.5h7m3 0h2m2 0h2m1 0h1m4 0h7m-29 1h1m5 0h1m3 0h1m3 0h1m1 0h2m1 0h2m1 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m1 0h2m2 0h3m2 0h1m1 0h2m1 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m3 0h1m3 0h3m1 0h2m2 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m1 0h5m3 0h1m5 0h1m1 0h3m1 0h1m-29 1h1m5 0h1m1 0h3m5 0h1m2 0h1m2 0h1m5 0h1m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-19 1h1m2 0h3m1 0h1m-17 1h1m2 0h1m1 0h1m1 0h1m3 0h6m2 0h2m1 0h2m1 0h1m-26 1h1m1 0h3m2 0h1m8 0h2m2 0h4m2 0h2m-29 1h4m2 0h1m1 0h2m3 0h1m1 0h1m1 0h1m2 0h2m2 0h3m1 0h1m-29 1h1m1 0h1m1 0h2m2 0h2m6 0h3m2 0h1m1 0h3m1 0h2m-28 1h2m3 0h2m1 0h1m1 0h3m2 0h2m2 0h1m2 0h1m1 0h1m2 0h1m-29 1h3m1 0h2m2 0h3m2 0h1m8 0h1m1 0h1m1 0h1m1 0h1m-27 1h2m1 0h2m2 0h1m7 0h1m3 0h1m2 0h1m3 0h1m-29 1h4m1 0h1m1 0h1m4 0h2m1 0h4m1 0h1m1 0h2m1 0h1m-26 1h4m1 0h6m1 0h1m1 0h2m1 0h1m1 0h3m-22 1h1m1 0h1m7 0h1m5 0h1m4 0h4m3 0h1m-26 1h6m1 0h2m1 0h1m2 0h3m1 0h1m3 0h2m2 0h1m-27 1h2m3 0h1m1 0h4m1 0h1m2 0h4m2 0h1m3 0h1m-28 1h2m4 0h2m2 0h1m4 0h1m1 0h1m2 0h6m1 0h2m-21 1h2m4 0h2m4 0h1m3 0h1m1 0h1m1 0h1m-29 1h7m6 0h1m1 0h2m2 0h2m1 0h1m1 0h1m3 0h1m-29 1h1m5 0h1m2 0h3m1 0h1m1 0h1m1 0h1m1 0h2m3 0h2m1 0h1m-28 1h1m1 0h3m1 0h1m1 0h1m2 0h1m3 0h1m2 0h7m2 0h2m-29 1h1m1 0h3m1 0h1m2 0h2m1 0h2m4 0h1m4 0h1m3 0h1m-28 1h1m1 0h3m1 0h1m7 0h3m2 0h3m3 0h4m-29 1h1m5 0h1m1 0h1m2 0h2m1 0h4m2 0h4m1 0h1m1 0h2m-29 1h7m2 0h1m1 0h1m5 0h1m2 0h1m3 0h1m2 0h1"/></svg>
+    <div class="qrurl">https://tinyurl.com/skypointar</div>
+    <button class="btn" id="qrClose" type="button">Close</button>
+  </div>
+</div>
 
 <div id="picker" class="pickwrap hidden">
   <div id="pickMap"><div id="pickLoc" class="hidden"><div class="card"><div class="spin"></div>Loading location…</div></div></div>
@@ -193,6 +209,12 @@ input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;
       <div class="savestat" id="offStat"></div>
     </div>
 
+    <div class="card">
+      <h2>Share</h2>
+      <div class="row"><button class="btn ghost" id="bQr" type="button">QR code</button><button class="btn ghost" id="bCopy" type="button">Copy URL</button></div>
+      <div class="savestat hidden" id="shareStat"></div>
+    </div>
+
     <div class="err" id="err"></div>
     <button class="btn" id="start">Start AR</button>
     <p class="hint">Needs motion and location permission, plus a data connection or a saved offline map.</p>
@@ -220,7 +242,7 @@ input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;
   </div>
 
   <div class="hud" id="hudBot">
-    <div id="offPanel" class="hidden"><input type="range" id="offSlide" min="-180" max="180" step="1" value="0" aria-label="Heading offset"></div>
+    <div id="offPanel" class="hidden"><button id="bResetOff" class="hidden" type="button">Reset to 0°</button><input type="range" id="offSlide" min="-180" max="180" step="1" value="0" aria-label="Heading offset"></div>
     <div class="bar">
       <button id="bLook" type="button">Free look</button>
       <button class="off" id="vOff" type="button">HDG OFS 0°</button>
@@ -240,7 +262,6 @@ input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;
       <input type="range" id="fovRange" min="40" max="100" step="1" value="66"></label>
     <p class="hint">Wider shows more of the map; narrower zooms in.</p>
     <div class="kv" id="diag"></div>
-    <button class="btn ghost" id="bResetOff">Reset heading offset</button>
     <button class="btn" id="bClose">Done</button>
   </div>
 </section>
@@ -305,7 +326,7 @@ function renderSaved(){
     d.className = 'sv' + (r.id===selId ? ' on' : '');
     d.innerHTML = `<div class="nm"><b></b><span></span></div><button class="del" type="button" aria-label="Remove">✕</button>`;
     d.querySelector('b').textContent = r.name || 'Saved location';
-    d.querySelector('span').textContent = `${r.lat.toFixed(5)}, ${r.lon.toFixed(5)} · ${new Date(r.t).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'})}`;
+    d.querySelector('span').textContent = `${r.lat.toFixed(5)}, ${r.lon.toFixed(5)} · ${(d => `${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}/${d.getFullYear()}`)(new Date(r.t))}`;
     d.onclick = e => { if(e.target.closest('.del')) return; selId = r.id; if(r.agl!=null){ $('tAgl').value = r.agl; store.set('aglFt', r.agl); } persistSaved(); renderSaved(); };
     d.querySelector('.del').onclick = () => { if(window.offReady && offMaps()[r.id] && !offBusy) deleteOffline(r); saved = saved.filter(x => x.id!==r.id); if(selId===r.id) selId = saved[0] ? saved[0].id : null; persistSaved(); renderSaved(); };
     box.appendChild(d);
@@ -425,7 +446,7 @@ async function startAR(){
 
 /* ---------------- AR lifecycle ---------------- */
 async function enterAR(){
-  $('setup').classList.add('hidden'); $('ar').classList.remove('hidden');
+  $('setup').classList.add('hidden'); closeOffPanel(); $('ar').classList.remove('hidden');
   $('fovRange').value = S.fov; $('fovVal').textContent = S.fov;
   updateOffLabel();
   S.running = true;
@@ -439,6 +460,7 @@ function exitAR(){
   if(S.geoId!=null){ navigator.geolocation.clearWatch(S.geoId); S.geoId=null; }
   if(S.wake){ S.wake.release().catch(()=>{}); S.wake=null; }
   $('sheet').classList.add('hidden');
+  closeOffPanel();
   $('ar').classList.add('hidden'); $('setup').classList.remove('hidden');
   renderSaved();
 }
@@ -551,15 +573,14 @@ function ownAlt(){
   return a.m < min ? { m:min, src:a.src } : a;
 }
 function ownAltRaw(){
-  if(S.altMode==='manual' && S.manualAltM!=null) return {m:S.manualAltM, src:'MAN'};
+  const now = performance.now();
+  if(S.altMode==='manual' && S.manualAltM!=null){ S.altDisp = S.manualAltM; S.altDispT = now; return {m:S.manualAltM, src:'MAN'}; }
   if(S.gps && S.gps.alt!=null){
-    const b = S.altBlend;
-    if(b){
-      const t = (performance.now() - b.t0)/b.dur;
-      if(t < 1){ const e = t < .5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2)/2; return {m: b.from + (S.gps.alt - b.from)*e, src:'GPS'}; }
-      S.altBlend = null;
-    }
-    return {m:S.gps.alt, src:'GPS'};
+    // AUTO: glide toward the GPS altitude instead of jumping (after manual changes and between GPS fixes)
+    if(S.altDisp==null) S.altDisp = S.gps.alt;
+    else { const dt = Math.max(0, now - (S.altDispT || now))/1000; S.altDisp += (S.gps.alt - S.altDisp)*(1 - Math.exp(-dt/ALT_TAU)); }
+    S.altDispT = now; S.altBlend = Math.abs(S.gps.alt - S.altDisp) > 0.5;
+    return {m:S.altDisp, src:'GPS'};
   }
   if(S.manualAltM!=null) return {m:S.manualAltM, src:'MAN*'};
   return null;
@@ -824,8 +845,8 @@ function renderAltBar(){
   const ft = a ? a.m/FT : null;
   $('altValNum').textContent = ft==null ? '--' : (ft >= 10000 ? (ft/1000).toFixed(1) + 'k' : Math.round(ft).toLocaleString());
   const isGps = S.altMode === 'gps';
-  $('altValSrc').textContent = S.altLock === 'manual' ? 'MANUAL' : 'AUTO';
-  $('altVal').classList.toggle('man', S.altLock === 'manual');
+  $('altValSrc').textContent = S.freeLook ? 'FREELOOK' : S.altLock === 'manual' ? 'MANUAL' : 'AUTO';
+  $('altVal').classList.toggle('man', S.altLock === 'manual' || S.freeLook);
   const f = ft==null ? 0 : Math.max(0, Math.min(1, ft/ALT_MAX_FT));
   $('altFill').style.height = (f*100) + '%';
   $('altThumb').style.top = ((1-f)*h) + 'px';
@@ -838,20 +859,19 @@ function setManualAlt(ft, quiet){
   const minFt = minAltM()!=null ? Math.ceil(minAltM()/FT) : 0;
   ft = Math.max(minFt, Math.min(ALT_MAX_FT, Math.round(ft/50)*50));
   S.manualAltM = ft*FT; store.set('manualAltFt', ft);
-  S.altBlend = null;
   if(S.altMode !== 'manual'){ S.altMode = 'manual'; applyTargetElev(); }
   clearTimeout(S.altRevert);
-  if(S.altLock !== 'manual') S.altRevert = setTimeout(backToGps, ALT_REVERT_MS);
+  if(S.altLock !== 'manual' && !S.freeLook) S.altRevert = setTimeout(backToGps, ALT_REVERT_MS);
   renderAltBar();
 }
 // AUTO: manual changes hold for a few seconds, then GPS altitude takes over again
 const ALT_REVERT_MS = 5000;
 // Ease from the current altitude to GPS instead of jumping
-const ALT_BLEND_MS = 2000;
-function startAltBlend(){ const a = ownAlt(); S.altBlend = a ? { from: a.m, t0: performance.now(), dur: ALT_BLEND_MS } : null; }
+const ALT_TAU = 0.6;   // seconds; about 3 s to settle after a big change
+function startAltBlend(){ const a = ownAlt(); if(a){ S.altDisp = a.m; S.altDispT = performance.now(); } }
 function backToGps(){
   clearTimeout(S.altRevert);
-  if(S.altLock === 'manual' || S.altMode === 'gps') return;
+  if(S.altLock === 'manual' || S.freeLook || S.altMode === 'gps') return;
   startAltBlend(); S.altMode = 'gps'; applyTargetElev(); renderAltBar();
 }
 (() => {
@@ -862,6 +882,7 @@ function backToGps(){
   const end = () => { drag = false; };
   tr.addEventListener('pointerup', end); tr.addEventListener('pointercancel', end);
   $('altVal').onclick = () => {
+    if(S.freeLook) return;
     clearTimeout(S.altRevert);
     if(S.altLock === 'manual'){ S.altLock = 'auto'; store.set('altLock','auto'); if(S.altMode !== 'gps') startAltBlend(); S.altMode = 'gps'; toast('AUTO GPS'); }
     else { const c = curAltFt(); if(S.manualAltM==null && c!=null){ S.manualAltM = c*FT; store.set('manualAltFt', Math.round(c)); }
@@ -1178,12 +1199,15 @@ function update3d(R){
 function setPill(id, cls, txt){ const el=$(id); if(!el) return; el.className = 'pill ' + cls; el.textContent = txt; }
 let toastT;
 function toast(msg){ const t=$('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('show'), 3200); }
-function updateOffLabel(){ $('vOff').textContent = `HDG OFS ${S.hdgOffset>0?'+':''}${Math.round(S.hdgOffset)}°`; $('offSlide').value = Math.round(S.hdgOffset); }
+function updateOffLabel(){ $('vOff').textContent = `HDG OFS ${S.hdgOffset>0?'+':''}${Math.round(S.hdgOffset)}°`; $('offSlide').value = Math.round(S.hdgOffset);
+  const rb = $('bResetOff'), hide = Math.round(S.hdgOffset) === 0;
+  if(rb.classList.contains('hidden') !== hide){ rb.classList.toggle('hidden', hide); if(S.running){ layout(); renderAltBar(); } } }
 function setOffset(v){
   S.hdgOffset = Math.max(-180, Math.min(180, angDiff(v, 0)));
   store.set('hdgOffset', S.hdgOffset); updateOffLabel();
   if(S.rawAlpha!=null && !S.freeLook){ S.rot = rotMatrix(S.rawAlpha - S.hdgOffset, S.beta, S.gamma); }
 }
+function closeOffPanel(){ $('offPanel').classList.add('hidden'); $('vOff').classList.remove('on'); }
 $('vOff').onclick = () => { const p = $('offPanel'); p.classList.toggle('hidden'); $('vOff').classList.toggle('on', !p.classList.contains('hidden')); layout(); renderAltBar(); };
 $('offSlide').oninput = e => setOffset(Number(e.target.value));
 
@@ -1212,8 +1236,13 @@ $('bLook').onclick = () => {
   if(S.freeLook){
     if(S.rot){ const d = camDir(S.rot); S.lookYaw = wrap360(Math.atan2(d[0], d[1])*R2D); S.lookPitch = clampP(Math.asin(Math.max(-1, Math.min(1, d[2])))*R2D); }
     look.yaw = S.lookYaw; look.pitch = S.lookPitch; look.vy = look.vp = 0;
+    clearTimeout(S.altRevert); const a = ownAlt(); if(a){ S.manualAltM = a.m; } if(S.manualAltM!=null){ S.altMode = 'manual'; applyTargetElev(); }
     freeLookRot(); toast('Drag to look around');
-  } else if(S.rawAlpha!=null) S.rot = rotMatrix(S.rawAlpha - S.hdgOffset, S.beta, S.gamma);
+  } else {
+    if(S.rawAlpha!=null) S.rot = rotMatrix(S.rawAlpha - S.hdgOffset, S.beta, S.gamma);
+    if(S.altLock !== 'manual' && S.altMode !== 'gps'){ startAltBlend(); S.altMode = 'gps'; applyTargetElev(); }
+  }
+  renderAltBar();
 };
 (() => {
   const el = $('map3d'); let last = null, hist = [];
@@ -1239,6 +1268,22 @@ $('bLook').onclick = () => {
   };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 })();
+// Share: QR code modal and copy link
+const SHARE_URL = 'https://tinyurl.com/skypointar';
+$('bQr').onclick = () => $('qrModal').classList.remove('hidden');
+$('qrClose').onclick = () => $('qrModal').classList.add('hidden');
+$('qrModal').onclick = e => { if(e.target === $('qrModal')) $('qrModal').classList.add('hidden'); };
+let shareT;
+function shareMsg(msg, ok){ const e = $('shareStat'); e.textContent = msg; e.classList.remove('hidden'); e.classList.toggle('ok', ok); clearTimeout(shareT); shareT = setTimeout(() => e.classList.add('hidden'), 2500); }
+$('bCopy').onclick = async () => {
+  try{ await navigator.clipboard.writeText(SHARE_URL); shareMsg('Link copied', true); }
+  catch(e){
+    const t = document.createElement('textarea'); t.value = SHARE_URL; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select();
+    let ok = false; try{ ok = document.execCommand('copy'); }catch(_){}
+    t.remove(); shareMsg(ok ? 'Link copied' : SHARE_URL, ok);
+  }
+};
+
 // Theme: dark (default) or light
 function applyTheme(t){
   document.documentElement.dataset.theme = t;
@@ -1247,7 +1292,7 @@ function applyTheme(t){
 }
 applyTheme(store.get('theme', 'dark'));
 bindSeg($('themeSeg'), v => { store.set('theme', v); applyTheme(v); });
-$('bResetOff').onclick = () => { setOffset(0); toast('Heading offset cleared'); };
+$('bResetOff').onclick = () => { setOffset(0); };
 $('fovRange').oninput = e => { S.fov = Number(e.target.value); $('fovVal').textContent = S.fov; store.set('fov', S.fov); };
 
 $('bAlign').onclick = () => {
