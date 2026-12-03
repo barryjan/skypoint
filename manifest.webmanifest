@@ -1,5 +1,4 @@
 {
-  
   "name": "SkyPoint AR",
   "short_name": "SkyPoint",
   "id": "/skypoint/",
@@ -8,8 +7,8 @@
   "scope": "/skypoint/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#2f66a8",
-  "theme_color": "#2f66a8",
+  "background_color": "#111214",
+  "theme_color": "#111214",
   "icons": [
     {
       "src": "icons/icon-192.png",
