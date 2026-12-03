@@ -162,10 +162,21 @@ input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;
     </div>
 
 
+    <div class="card">
+      <h2>Offline map</h2>
+      <p class="hint" style="margin:0">Save the satellite map and terrain around the selected target so the 3D map works without cell data. Open the app before losing signal and keep the tab open.</p>
+      <div>
+        <label style="margin-bottom:5px">Detail radius</label>
+        <div class="seg seg4" id="offR"><button data-v="5">5 nm</button><button data-v="10">10 nm</button><button data-v="20">20 nm</button><button data-v="40">40 nm</button></div>
+      </div>
+      <div class="row"><button class="btn ghost" id="bOffSave" type="button">Save map</button><button class="btn ghost" id="bOffDel" type="button">Delete</button></div>
+      <div class="savestat" id="offStat"></div>
+    </div>
+
     <div class="err" id="err"></div>
     <button class="btn" id="start">Start AR</button>
     <button class="btn ghost" id="startDbg" type="button">Debug AR</button>
-    <p class="hint">Needs motion and location permission, plus a data connection for the map. Aircraft metal and electronics disturb the phone compass: once in level flight, hold the phone up with its back facing the nose (like taking a photo) and tap <b>Align nose</b>.</p>
+    <p class="hint">Needs motion and location permission, plus a data connection or a saved offline map. Aircraft metal and electronics disturb the phone compass: once in level flight, hold the phone up with its back facing the nose (like taking a photo) and tap <b>Align nose</b>.</p>
   </div>
 </section>
 
@@ -282,6 +293,7 @@ function renderSaved(){
     box.appendChild(d);
   });
   const r = selected();
+  if(window.offReady && !offBusy) renderOffline();
   $('selBox').classList.toggle('hidden', !r);
   if(r){
     $('selInfo').innerHTML = [
@@ -536,10 +548,11 @@ function haversine(lat1, lon1, lat2, lon2){
 const wrap360 = a => ((a%360)+360)%360;
 const angDiff = (a,b) => ((a-b+540)%360)-180;
 
-// Altitude never goes below the target's elevation
+// Altitude never goes below the target's elevation plus 10%
+function minAltM(){ return S.tElevM==null ? null : S.tElevM + Math.abs(S.tElevM)*0.10; }
 function ownAlt(){
-  const a = ownAltRaw(); if(!a || S.tElevM==null) return a;
-  return a.m < S.tElevM ? { m:S.tElevM, src:a.src } : a;
+  const a = ownAltRaw(), min = minAltM(); if(!a || min==null) return a;
+  return a.m < min ? { m:min, src:a.src } : a;
 }
 function ownAltRaw(){
   if(S.altMode==='manual' && S.manualAltM!=null) return {m:S.manualAltM, src:'MAN'};
@@ -647,37 +660,6 @@ function drawCenter(){
   ctx.moveTo(W/2,H/2-12); ctx.lineTo(W/2,H/2-4); ctx.moveTo(W/2,H/2+4); ctx.lineTo(W/2,H/2+12); ctx.stroke();
 }
 
-// Target beacon (from the WebXR navigator asset): spinning emerald octahedron over a light beam
-function drawBeacon(x, y, t, hidden){
-  const base = hidden ? [255,107,94] : [16,185,129], emis = hidden ? [150,40,30] : [5,150,105];
-  const beam = hidden ? '255,107,94' : '52,211,153';
-  // ground point
-  ctx.fillStyle = `rgba(${beam},.9)`; ctx.beginPath(); ctx.ellipse(x, y, 7, 3, 0, 0, Math.PI*2); ctx.fill();
-  // octahedron, spinning about its vertical axis and bobbing
-  const r = 16, cy = y - 34 + Math.sin(t*2.0)*4, rot = t*1.4, tilt = 0.35;
-  const V = [[0,1,0],[0,-1,0]];
-  for(let k=0;k<4;k++){ const a = rot + k*Math.PI/2; V.push([Math.cos(a),0,Math.sin(a)]); }
-  // tilt toward the viewer a little so the top facets show
-  const P = V.map(([vx,vy,vz]) => { const y2 = vy*Math.cos(tilt) - vz*Math.sin(tilt), z2 = vy*Math.sin(tilt) + vz*Math.cos(tilt); return [vx, y2, z2]; });
-  const faces = [];
-  for(let k=0;k<4;k++){ const a = 2+k, b = 2+(k+1)%4; faces.push([0,a,b]); faces.push([1,b,a]); }
-  const L = [-0.4, 0.6, -0.7], ln = Math.hypot(...L);
-  const drawn = faces.map(f => {
-    const [A,B,C] = f.map(i => P[i]);
-    const u = [B[0]-A[0],B[1]-A[1],B[2]-A[2]], v = [C[0]-A[0],C[1]-A[1],C[2]-A[2]];
-    const n = [u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]], nl = Math.hypot(...n)||1;
-    return { f, z:(A[2]+B[2]+C[2])/3, nz:n[2]/nl, lit:Math.max(0,(n[0]*L[0]+n[1]*L[1]+n[2]*L[2])/(nl*ln)) };
-  }).filter(d => d.nz < 0).sort((a,b) => b.z - a.z);
-  ctx.save(); ctx.shadowColor = `rgba(${beam},.8)`; ctx.shadowBlur = 14;
-  drawn.forEach(d => {
-    const c = base.map((b,i) => Math.min(255, Math.round(emis[i]*0.75 + b*(0.35 + 0.9*d.lit))));
-    ctx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 0.8;
-    ctx.beginPath(); d.f.forEach((i,k) => { const q = P[i], sx = x + q[0]*r*0.8, sy = cy - q[1]*r; k ? ctx.lineTo(sx,sy) : ctx.moveTo(sx,sy); });
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-  });
-  ctx.restore();
-}
-
 // Light beam from the target up to BEAM_TOP_FT (MSL), clipped to what's in front of the camera
 const BEAM_TOP_FT = 14000;
 function drawBeam(R, f, info){
@@ -709,11 +691,20 @@ function drawTarget(R, f, info){
     if(!smoothPt) smoothPt = {x:p.x, y:p.y};
     smoothPt.x += (p.x-smoothPt.x)*0.5; smoothPt.y += (p.y-smoothPt.y)*0.5;
     const x = smoothPt.x, y = smoothPt.y;
-    drawBeacon(x, y, performance.now()/1000, info.hidden);
+    const t = performance.now()/1000;
+    ctx.strokeStyle = col; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(x, y, 22, 0, Math.PI*2); ctx.stroke();
+    ctx.globalAlpha = .35 + .3*Math.sin(t*4);
+    ctx.beginPath(); ctx.arc(x, y, 32 + 4*Math.sin(t*4), 0, Math.PI*2); ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    ctx.moveTo(x-34,y); ctx.lineTo(x-14,y); ctx.moveTo(x+14,y); ctx.lineTo(x+34,y);
+    ctx.moveTo(x,y-34); ctx.lineTo(x,y-14); ctx.moveTo(x,y+14); ctx.lineTo(x,y+34); ctx.stroke();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fill();
     const label = (S.target.name || 'TARGET') + '  ' + fmtDist(info.ground);
     ctx.font = '700 13px ui-monospace,Menlo,monospace';
     const tw = ctx.measureText(label).width;
-    const lx = Math.max(6, Math.min(rightEdge-tw-8, x - tw/2 - 4)), ly = y + 14;
+    const lx = Math.max(6, Math.min(rightEdge-tw-8, x - tw/2 - 4)), ly = y + 42;
     ctx.fillStyle = 'rgba(10,16,13,.8)'; ctx.fillRect(lx, ly, tw+8, 20);
     ctx.fillStyle = col; ctx.fillText(label, lx+4, ly+15);
   } else {
@@ -838,7 +829,7 @@ function renderAltBar(){
   else gt.classList.add('hidden');
 }
 function setManualAlt(ft, quiet){
-  const minFt = S.tElevM!=null ? Math.ceil(S.tElevM/FT) : 0;
+  const minFt = minAltM()!=null ? Math.ceil(minAltM()/FT) : 0;
   ft = Math.max(minFt, Math.min(ALT_MAX_FT, Math.round(ft/50)*50));
   S.manualAltM = ft*FT; store.set('manualAltFt', ft);
   if(S.altMode !== 'manual'){ S.altMode = 'manual'; applyTargetElev(); }
@@ -877,13 +868,12 @@ async function initMap(){
   if(map){ map.resize(); mkT && mkT.setLngLat([S.target.lon, S.target.lat]); lastFit = 0; return; }
   if(mapLoading) return; mapLoading = true;
   try{
-    if(!document.getElementById('mlcss')){ const l = document.createElement('link'); l.id='mlcss'; l.rel='stylesheet'; l.href=`https://unpkg.com/maplibre-gl@${ML_VER}/dist/maplibre-gl.css`; document.head.appendChild(l); }
-    ml = await import(`https://unpkg.com/maplibre-gl@${ML_VER}/dist/maplibre-gl.mjs`);
+    await loadML();
     map = new ml.Map({
       container: 'map',
       style: { version: 8,
         sources: { sat: { type:'raster', tileSize:256, maxzoom:19,
-          tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+          tiles: ['cached://https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
           attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' } },
         layers: [{ id:'sat', type:'raster', source:'sat' }] },
       center: [S.target.lon, S.target.lat], zoom: 12,
@@ -948,6 +938,155 @@ function updateMap(info, R){
 
 
 
+
+/* ---------------- Offline map storage (IndexedDB) ---------------- */
+const IDB = (() => {
+  let dbp = null;
+  const open = () => dbp || (dbp = new Promise((res, rej) => {
+    const r = indexedDB.open('skypoint-offline', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('tiles'); r.result.createObjectStore('lib'); };
+    r.onsuccess = () => res(r.result); r.onerror = () => { dbp = null; rej(r.error); };
+  }));
+  const tx = async (name, mode, fn) => { const db = await open(); return new Promise((res, rej) => {
+    const t = db.transaction(name, mode), req = fn(t.objectStore(name));
+    t.oncomplete = () => res(req ? req.result : undefined); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); };
+  return { get:(n,k) => tx(n,'readonly',st => st.get(k)), put:(n,k,v) => tx(n,'readwrite',st => st.put(v,k)), clear:n => tx(n,'readwrite',st => st.clear()) };
+})();
+const ML_BASE = `https://unpkg.com/maplibre-gl@${ML_VER}/dist/`;
+const hasOffline = () => !!store.get('offlineInfo', null);
+
+// Tile URL helpers: Esri is /tile/{z}/{y}/{x}, terrain is /{z}/{x}/{y}.png
+function tileParse(url){
+  let m = url.match(/\/tile\/(\d+)\/(\d+)\/(\d+)$/);
+  if(m) return { z:+m[1], y:+m[2], x:+m[3], dem:false, make:(z,x,y) => url.replace(/\/tile\/\d+\/\d+\/\d+$/, `/tile/${z}/${y}/${x}`) };
+  m = url.match(/\/(\d+)\/(\d+)\/(\d+)\.png$/);
+  if(m) return { z:+m[1], x:+m[2], y:+m[3], dem:true, make:(z,x,y) => url.replace(/\/\d+\/\d+\/\d+\.png$/, `/${z}/${x}/${y}.png`) };
+  return null;
+}
+// Build a tile from the nearest saved parent tile (enlarged)
+async function tileFromParent(url){
+  const t = tileParse(url); if(!t) return null;
+  for(let d = 1; d <= 7 && d <= t.z; d++){
+    const px = t.x >> d, py = t.y >> d, buf = await IDB.get('tiles', t.make(t.z-d, px, py)).catch(() => null);
+    if(!buf) continue;
+    const bmp = await createImageBitmap(new Blob([buf])), n = 1 << d, sub = bmp.width / n;
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = !t.dem;
+    g.drawImage(bmp, (t.x - (px << d))*sub, (t.y - (py << d))*sub, sub, sub, 0, 0, 256, 256);
+    const blob = await new Promise(r => c.toBlob(r, t.dem ? 'image/png' : 'image/jpeg', 0.85));
+    return blob ? await blob.arrayBuffer() : null;
+  }
+  return null;
+}
+// cached:// protocol: saved tile, else network, else an enlarged saved parent
+async function tileLoader(params, ac){
+  const url = params.url.replace(/^cached:\/\//, ''), off = hasOffline();
+  if(off){ const hit = await IDB.get('tiles', url).catch(() => null); if(hit) return { data: hit }; }
+  try{
+    const r = await fetch(url, { signal: ac.signal }); if(!r.ok) throw new Error('HTTP ' + r.status);
+    return { data: await r.arrayBuffer() };
+  }catch(e){
+    if(off && !ac.signal.aborted){ const d = await tileFromParent(url); if(d) return { data: d }; }
+    throw e;
+  }
+}
+// Load MapLibre: the saved copy when there is one (works offline), otherwise the CDN
+let mlP = null;
+function loadML(){
+  if(mlP) return mlP;
+  mlP = (async () => {
+    let mod = null;
+    if(hasOffline()){
+      const [main, worker, css] = await Promise.all(['main','worker','css'].map(k => IDB.get('lib', k).catch(() => null)));
+      if(main && worker){
+        mod = await import(URL.createObjectURL(new Blob([main], { type:'text/javascript' })));
+        mod.setWorkerUrl(URL.createObjectURL(new Blob([worker], { type:'text/javascript' })));
+        if(css && !document.getElementById('mlcss')){ const st = document.createElement('style'); st.id = 'mlcss'; st.textContent = css; document.head.appendChild(st); }
+      }
+    }
+    if(!mod){
+      if(!document.getElementById('mlcss')){ const l = document.createElement('link'); l.id='mlcss'; l.rel='stylesheet'; l.href = ML_BASE + 'maplibre-gl.css'; document.head.appendChild(l); }
+      mod = await import(ML_BASE + 'maplibre-gl.mjs');
+    }
+    mod.addProtocol('cached', tileLoader);
+    ml = mod; return mod;
+  })().catch(e => { mlP = null; throw e; });
+  return mlP;
+}
+
+// Tiles to save: sharp near the target, coarser further out (gaps are filled from parents)
+const NM = 1852;
+function offlinePlan(lat, lon, rNm){
+  const R = rNm*NM, wide = Math.max(25*NM, 2*R);
+  const IMG = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/';
+  const DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/';
+  const lvImg = [[14, R/2], [13, R], [11, wide], [9, 80*NM], [6, 200*NM]];
+  const lvDem = [[12, R], [11, wide], [9, 80*NM], [6, 200*NM]];
+  const tx = (lo, z) => Math.floor((lo + 180)/360 * 2**z);
+  const ty = (la, z) => { const r = la*D2R; return Math.floor((1 - Math.log(Math.tan(r) + 1/Math.cos(r))/Math.PI)/2 * 2**z); };
+  const urls = [];
+  const add = (levels, fmt) => levels.forEach(([z, r]) => {
+    const dLat = r/111320, dLon = r/(111320*Math.cos(lat*D2R));
+    const x0 = tx(lon - dLon, z), x1 = tx(lon + dLon, z), y0 = ty(Math.min(85, lat + dLat), z), y1 = ty(Math.max(-85, lat - dLat), z);
+    for(let x = x0; x <= x1; x++) for(let y = y0; y <= y1; y++) urls.push(fmt(z, x, y));
+  });
+  add(lvImg, (z,x,y) => `${IMG}${z}/${y}/${x}`);
+  add(lvDem, (z,x,y) => `${DEM}${z}/${x}/${y}.png`);
+  return urls;
+}
+const fmtMB = b => (b/1048576).toFixed(b < 10485760 ? 1 : 0) + ' MB';
+function offStatus(msg, ok){ const el = $('offStat'); el.textContent = msg; el.className = 'savestat' + (ok ? ' ok' : ''); }
+function renderOffline(){
+  const info = store.get('offlineInfo', null), r = selected(), rNm = store.get('offR', 10);
+  setSeg($('offR'), String(rNm));
+  $('bOffDel').disabled = !info;
+  if(info) offStatus(`Saved ${info.n.toLocaleString()} tiles · ${fmtMB(info.bytes)} · ${info.rNm} nm around ${info.name}`, true);
+  else if(r) offStatus(`About ${offlinePlan(r.lat, r.lon, rNm).length.toLocaleString()} tiles to save around ${r.name || 'the selected target'}.`, false);
+  else offStatus('Save or pick a target first.', false);
+}
+bindSeg($('offR'), v => { store.set('offR', Number(v)); if(!offBusy) renderOffline(); });
+let offBusy = false, offStop = false;
+$('bOffSave').onclick = async () => {
+  if(offBusy){ offStop = true; return; }
+  const r = selected(); if(!r) return offStatus('Save or pick a target first.', false);
+  const rNm = store.get('offR', 10), urls = offlinePlan(r.lat, r.lon, rNm);
+  offBusy = true; offStop = false; $('bOffSave').textContent = 'Stop'; $('bOffDel').disabled = true;
+  if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  let done = 0, failed = 0, bytes = 0;
+  try{
+    offStatus('Saving map library…', false);
+    for(const [k, f] of [['main','maplibre-gl.mjs'], ['worker','maplibre-gl-worker.mjs'], ['css','maplibre-gl.css']]){
+      const t = await (await fetch(ML_BASE + f)).text(); await IDB.put('lib', k, t); bytes += t.length;
+    }
+    await IDB.clear('tiles');
+    let i = 0;
+    const worker = async () => {
+      while(i < urls.length && !offStop){
+        const u = urls[i++];
+        try{ const res = await fetch(u); if(!res.ok) throw 0; const b = await res.arrayBuffer(); await IDB.put('tiles', u, b); bytes += b.byteLength; }
+        catch(e){ failed++; }
+        done++;
+        if(done % 10 === 0 || done === urls.length) offStatus(`Saving ${done.toLocaleString()} / ${urls.length.toLocaleString()} tiles · ${fmtMB(bytes)}`, false);
+      }
+    };
+    await Promise.all(Array.from({ length: 6 }, worker));
+    store.set('offlineInfo', { n: done - failed, bytes, rNm, name: r.name || 'target', lat: r.lat, lon: r.lon, t: Date.now() });
+    renderOffline();
+    if(offStop) offStatus(`Stopped. Saved ${(done - failed).toLocaleString()} tiles · ${fmtMB(bytes)}.`, true);
+    else if(failed) offStatus(`Saved ${(done - failed).toLocaleString()} tiles · ${fmtMB(bytes)}. ${failed} failed; save again to retry.`, true);
+  }catch(e){
+    offStatus('Saving failed. Check the connection and storage space.', false);
+  }
+  offBusy = false; $('bOffSave').textContent = 'Save map'; $('bOffDel').disabled = !store.get('offlineInfo', null);
+};
+$('bOffDel').onclick = async () => {
+  if(offBusy) return;
+  try{ await IDB.clear('tiles'); await IDB.clear('lib'); }catch(e){}
+  store.set('offlineInfo', null); renderOffline();
+};
+window.offReady = true;
+renderOffline();
+
 /* ---------------- Pick a location on the map ---------------- */
 let pickMap = null, pickMk = null, pickLL = null, pickLoading = false, pickMe = null, pickWatch = null, pickCentered = false;
 async function openPicker(){
@@ -956,13 +1095,12 @@ async function openPicker(){
   if(!pickMap){
     pickLoading = true; $('pickInfo').textContent = 'Loading map…';
     try{
-      if(!document.getElementById('mlcss')){ const l = document.createElement('link'); l.id='mlcss'; l.rel='stylesheet'; l.href=`https://unpkg.com/maplibre-gl@${ML_VER}/dist/maplibre-gl.css`; document.head.appendChild(l); }
-      if(!ml) ml = await import(`https://unpkg.com/maplibre-gl@${ML_VER}/dist/maplibre-gl.mjs`);
+      await loadML();
       const r = selected();
       pickMap = new ml.Map({ container:'pickMap', center: r ? [r.lon, r.lat] : [-98, 39], zoom: r ? 14 : 3, attributionControl:false,
-        style:{ version:8, sources:{ sat:{ type:'raster', tileSize:256, maxzoom:19, tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], attribution:'Imagery © Esri, Maxar, Earthstar Geographics' },
-          roads:{ type:'raster', tileSize:256, maxzoom:19, tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}'] },
-          places:{ type:'raster', tileSize:256, maxzoom:19, tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'], attribution:'Labels © Esri' } }, layers:[{ id:'sat', type:'raster', source:'sat' },{ id:'roads', type:'raster', source:'roads' },{ id:'places', type:'raster', source:'places' }] } });
+        style:{ version:8, sources:{ sat:{ type:'raster', tileSize:256, maxzoom:19, tiles:['cached://https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], attribution:'Imagery © Esri, Maxar, Earthstar Geographics' },
+          roads:{ type:'raster', tileSize:256, maxzoom:19, tiles:['cached://https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}'] },
+          places:{ type:'raster', tileSize:256, maxzoom:19, tiles:['cached://https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'], attribution:'Labels © Esri' } }, layers:[{ id:'sat', type:'raster', source:'sat' },{ id:'roads', type:'raster', source:'roads' },{ id:'places', type:'raster', source:'places' }] } });
       pickMap.addControl(new ml.NavigationControl({ showCompass:false }), 'top-right');
       pickMap.on('click', e => setPick(e.lngLat.lng, e.lngLat.lat));
     }catch(e){ $('pickInfo').textContent = 'Map unavailable (no connection).'; pickLoading = false; return; }
@@ -1019,18 +1157,17 @@ let map3 = null, map3Loading = false, map3Ready = false;
 async function init3d(){
   if(map3 || map3Loading) return; map3Loading = true;
   try{
-    if(!document.getElementById('mlcss')){ const l = document.createElement('link'); l.id='mlcss'; l.rel='stylesheet'; l.href=`https://unpkg.com/maplibre-gl@${ML_VER}/dist/maplibre-gl.css`; document.head.appendChild(l); }
-    if(!ml) ml = await import(`https://unpkg.com/maplibre-gl@${ML_VER}/dist/maplibre-gl.mjs`);
+    await loadML();
     map3 = new ml.Map({
       container: 'map3d', interactive: false, attributionControl: false,
       maxPitch: 150, center: [S.target.lon, S.target.lat], zoom: 12, pitch: 60,
       style: { version: 8,
         sources: {
           sat: { type:'raster', tileSize:256, maxzoom:19,
-            tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+            tiles: ['cached://https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
             attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' },
-          dem: { type:'raster-dem', encoding:'terrarium', tileSize:256, maxzoom:14,
-            tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+          dem: { type:'raster-dem', encoding:'terrarium', tileSize:256, maxzoom:12,
+            tiles: ['cached://https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
             attribution: 'Terrain: Mapzen / AWS Terrain Tiles' } },
         layers: [{ id:'sat', type:'raster', source:'sat' }],
         sky: { 'sky-color':'#5d8fc2', 'horizon-color':'#c9dced', 'fog-color':'#c9dced', 'sky-horizon-blend':0.6, 'horizon-fog-blend':0.6, 'fog-ground-blend':0.6, 'atmosphere-blend':0.8 } }
