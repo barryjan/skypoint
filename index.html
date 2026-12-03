@@ -6,6 +6,12 @@
 <meta name="theme-color" content="#0b0f0d">
 <script>try{ if(JSON.parse(localStorage.getItem('skypoint.theme'))==='light') document.documentElement.dataset.theme = 'light'; }catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SkyPoint">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>SkyPoint AR</title>
 <style>
 :root{
@@ -69,8 +75,8 @@ input:focus,select:focus{outline:2px solid var(--hud);outline-offset:-1px}
 .hud{position:absolute;left:0;right:0;pointer-events:none}
 #hudTop{top:0;padding:max(10px,env(safe-area-inset-top)) 10px 0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .cell{text-align:center;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:6px 6px 5px;min-width:0;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.cell .k{font-family:var(--mono);font-size:clamp(.55rem,2.4vw,.68rem);color:var(--mute);letter-spacing:.12em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cell .v{font-family:var(--mono);font-size:clamp(.66rem,3.3vw,1.1rem);color:var(--hud);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell .k{font-family:var(--mono);font-size:clamp(.62rem,2.8vw,.8rem);color:var(--mute);letter-spacing:.12em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell .v{font-family:var(--mono);font-size:clamp(.78rem,4vw,1.3rem);color:var(--hud);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cell .v small{font-size:.65em;color:var(--mute)}
 #guide{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 62px);background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-family:var(--mono);font-size:clamp(.72rem,3.4vw,.9rem);color:var(--txt);white-space:nowrap;pointer-events:none;max-width:calc(100vw - 20px);overflow:hidden;text-overflow:ellipsis}
 #guide.ok{color:var(--onhud);background:var(--hud);border-color:var(--hud)}
@@ -80,7 +86,7 @@ input:focus,select:focus{outline:2px solid var(--hud);outline-offset:-1px}
 .bar{display:flex;gap:6px;align-items:stretch}
 .bar button{flex:1;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 4px;font-family:var(--sans);font-size:clamp(.7rem,3.3vw,.85rem);color:var(--txt);cursor:pointer;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .bar button.pri{background:var(--hud);border-color:var(--hud);color:var(--onhud);font-weight:700}
-.bar button.on{color:var(--hud);border-color:rgba(var(--hudrgb),.5)}
+.bar button.on{font-weight:700;color:var(--hud);border-color:rgba(var(--hudrgb),.5)}
 .bar button.off.on{color:var(--hud);border-color:rgba(var(--hudrgb),.5)}
 #offPanel{background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:10px 12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 #offPanel.hidden{display:none}
@@ -89,21 +95,21 @@ input:focus,select:focus{outline:2px solid var(--hud);outline-offset:-1px}
 .maplibregl-ctrl-attrib{font-size:9px!important;background:var(--glass)!important;color:var(--mute)!important}
 .maplibregl-ctrl-attrib a{color:var(--mute)!important}
 /* altitude bar */
-#altBar{position:absolute;right:8px;width:45px;display:flex;flex-direction:column;align-items:stretch;gap:5px;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+#altBar{position:absolute;right:8px;width:50px;display:flex;flex-direction:column;align-items:stretch;gap:5px;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
 #altBar button{background:var(--glass);border:1px solid var(--line);border-radius:10px;color:var(--txt);font-family:var(--mono);font-size:.95rem;padding:4px 0;cursor:pointer;flex:none}
 #altVal{flex:none}
 #altBar #altVal.man{border-color:var(--hud)}
 #altBar #altVal.man span{color:var(--hud)}
 #altVal{background:var(--glass);border:1px solid var(--line);border-radius:10px;text-align:center;padding:4px 0;font-family:var(--mono)}
 #altVal b{display:block;font-size:clamp(.5rem,2.4vw,.63rem);color:var(--hud);font-weight:600}
-#altVal span{display:block;font-size:.42rem;color:var(--mute);letter-spacing:.04em}
+#altVal span{display:block;font-size:.56rem;color:var(--mute);letter-spacing:.04em}
 #altTrack{position:relative;flex:1;min-height:24px;background:var(--glass);border:1px solid var(--line);border-radius:10px;cursor:ns-resize;overflow:hidden}
 #altFill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(to top,rgba(var(--hudrgb),.28),rgba(var(--hudrgb),.08))}
 #altThumb{position:absolute;left:3px;right:3px;height:4px;margin-top:-2px;background:var(--hud);border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
 #altGpsTick{position:absolute;left:0;width:12px;height:2px;margin-top:-1px;background:var(--txt);opacity:.9}
 .atk{position:absolute;right:0;height:1px;background:rgba(var(--tick),.25)}
 .atk.maj{background:rgba(var(--tick),.5)}
-.atl{position:absolute;right:3px;font-family:var(--mono);font-size:.45rem;color:var(--mute);transform:translateY(-110%)}
+.atl{position:absolute;right:3px;font-family:var(--mono);font-size:.62rem;color:var(--mute);transform:translateY(-110%)}
 #toast{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:var(--glass);border:1px solid var(--line);color:var(--txt);padding:8px 14px;border-radius:10px;font-size:.85rem;max-width:80vw;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;z-index:5}
 #toast.show{opacity:1}
 
@@ -774,7 +780,7 @@ function layout(){
   const ht = $('hudTop').getBoundingClientRect(), hb = $('hudBot').getBoundingClientRect(), gd = $('guide').getBoundingClientRect();
   const lowRef = $('bAlign').getBoundingClientRect().top;
   const top = Math.round(ht.bottom + 8), bot = Math.round(window.innerHeight - lowRef + 8);
-  const avail = window.innerHeight - bot - top, len = Math.round(avail * 0.7), y0 = top + Math.round((avail - len)/2);
+  const avail = window.innerHeight - bot - top, len = Math.round(avail * 0.77), y0 = top + Math.round((avail - len)/2);
   const ab = $('altBar'); ab.style.top = y0 + 'px'; ab.style.bottom = (window.innerHeight - y0 - len) + 'px';
   SAFE.top = Math.round(gd.bottom + 10); SAFE.bottom = hb.top - 10; SAFE.right = ab.getBoundingClientRect().left - 12;
   buildAltTicks();
@@ -1204,6 +1210,9 @@ $('bAlign').onclick = () => {
   setOffset(angDiff(S.gps.heading, rawHdg));
   toast(`Aligned camera to GPS track ${Math.round(S.gps.heading)}°`);
 };
+
+// Installable app: keep the app itself available offline
+if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 $('bMore').onclick = () => { $('sheet').classList.remove('hidden'); };
 $('bClose').onclick = () => { $('sheet').classList.add('hidden'); };
