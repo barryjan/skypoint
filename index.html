@@ -73,6 +73,10 @@ input:focus,select:focus{outline:2px solid var(--hud);outline-offset:-1px}
 .bar button{flex:1;background:#111915;border:1px solid var(--line);border-radius:10px;padding:10px 4px;font-family:var(--sans);font-size:clamp(.7rem,3.3vw,.85rem);color:var(--txt);cursor:pointer;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .bar button.pri{background:var(--hud);border-color:var(--hud);color:#04170c;font-weight:700}
 .bar button.on{color:var(--hud);border-color:rgba(125,255,176,.5)}
+.bar button.off.on{color:var(--hud);border-color:rgba(125,255,176,.5)}
+#offPanel{background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:10px 12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#offPanel.hidden{display:none}
+#offPanel input{width:100%;accent-color:var(--hud)}
 .bar .off{flex:1.2;display:flex;align-items:center;justify-content:center;background:#111915;border:1px solid var(--line);border-radius:10px;font-family:var(--mono);font-size:clamp(.68rem,3.2vw,.82rem);color:var(--txt);white-space:nowrap}
 .maplibregl-ctrl-attrib{font-size:9px!important;background:rgba(11,15,13,.7)!important;color:var(--mute)!important}
 .maplibregl-ctrl-attrib a{color:var(--mute)!important}
@@ -104,7 +108,10 @@ input:focus,select:focus{outline:2px solid var(--hud);outline-offset:-1px}
 input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;border:0}
 .pickwrap{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column}
 #pickMap{flex:1;min-height:0;position:relative}
-#pickLoc{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:2;background:var(--glass);border:1px solid var(--line);color:var(--txt);font-family:var(--mono);font-size:.8rem;padding:6px 12px;border-radius:10px;pointer-events:none;white-space:nowrap}
+#pickLoc{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;background:rgba(5,8,6,.6)}
+#pickLoc .card{display:flex;flex-direction:column;align-items:center;gap:12px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:20px 28px;font-family:var(--mono);font-size:.85rem;color:var(--txt);white-space:nowrap}
+#pickLoc .spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--hud);animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 #pickLoc.hidden{display:none}
 .pickbar{padding:10px 14px max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);background:var(--bg)}
 .pickbar .kvl{font-family:var(--mono);font-size:.8rem;color:var(--txt);text-align:center}
@@ -118,7 +125,7 @@ input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;
 <body>
 
 <div id="picker" class="pickwrap hidden">
-  <div id="pickMap"><div id="pickLoc" class="hidden">Loading location…</div></div>
+  <div id="pickMap"><div id="pickLoc" class="hidden"><div class="card"><div class="spin"></div>Loading location…</div></div></div>
   <div class="pickbar">
     <div class="kvl" id="pickInfo">Tap the map to place the target</div>
     <label id="pickOffWrap" class="hidden">Height offset above ground (ft)<input id="pickOff" inputmode="decimal" placeholder="0"></label>
@@ -194,10 +201,10 @@ input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;
   </div>
 
   <div class="hud" id="hudBot">
+    <div id="offPanel" class="hidden"><input type="range" id="offSlide" min="-180" max="180" step="1" value="0" aria-label="Heading offset"></div>
     <div class="bar">
-      <button id="bNudgeL">◀ 2°</button>
-      <div class="off" id="vOff">HDG OFS 0°</div>
-      <button id="bNudgeR">2° ▶</button>
+      <button class="off" id="vOff" type="button">HDG OFS 0°</button>
+      <button id="bLook" type="button">Free look</button>
       <button class="pri" id="bAlign">Align nose</button>
     </div>
     <div class="bar">
@@ -209,7 +216,6 @@ input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;
 
   <div id="sheet" class="hidden">
     <h3>SETTINGS</h3>
-    <label>Heading offset (°) <input type="range" id="offRange" min="-180" max="180" step="1" value="0"></label>
     <label>Field of view, long side (°): <span id="fovVal">66</span>
       <input type="range" id="fovRange" min="40" max="100" step="1" value="66"></label>
     <p class="hint">Wider shows more of the map; narrower zooms in.</p>
@@ -326,7 +332,7 @@ $('bSave').addEventListener('click', () => {
     const alts = best.filter(f => f.alt!=null);
     let gpsAlt=null, gpsAltAcc=null;
     if(alts.length){ let aw=0, as=0; alts.forEach(f => { const w = 1/Math.max(1,f.altAcc||20)**2; aw+=w; as+=f.alt*w; }); gpsAlt = as/aw; gpsAltAcc = Math.min(...alts.map(f => f.altAcc ?? 99)); if(gpsAltAcc===99) gpsAltAcc=null; }
-    const rec = { id: Date.now().toString(36), name: $('tname').value.trim(), lat, lon, acc: best[0].acc, n: fixes.length, gpsAlt, gpsAltAcc, terrain: null, t: Date.now() };
+    const rec = { id: Date.now().toString(36), name: $('tname').value.trim(), lat, lon, acc: best[0].acc, n: fixes.length, agl: isNaN(num($('tAgl').value)) ? 0 : num($('tAgl').value), gpsAlt, gpsAltAcc, terrain: null, t: Date.now() };
     saved.unshift(rec); saved = saved.slice(0, 20); selId = rec.id; persistSaved(); renderSaved();
     $('tname').value = '';
     showSave(`Saved ±${Math.round(rec.acc)} m. Looking up terrain elevation…`, true);
@@ -400,7 +406,7 @@ async function startAR(){
 /* ---------------- AR lifecycle ---------------- */
 async function enterAR(){
   $('setup').classList.add('hidden'); $('ar').classList.remove('hidden');
-  $('offRange').value = S.hdgOffset; $('fovRange').value = S.fov; $('fovVal').textContent = S.fov;
+  $('fovRange').value = S.fov; $('fovVal').textContent = S.fov;
   updateOffLabel();
   S.running = true;
   init3d();
@@ -475,6 +481,7 @@ function startOrientation(){
 function handleOri(alpha, beta, gamma){
   S.rawAlpha = alpha; S.beta = beta; S.gamma = gamma; S.lastOri = performance.now();
   const R = rotMatrix(alpha - S.hdgOffset, beta, gamma);
+  if(S.freeLook) return;
   if(!S.rot) S.rot = R;
   else { const k = 0.3; for(let i=0;i<9;i++) S.rot[i] += (R[i]-S.rot[i])*k; }
   setPill('pCmp', S.absolute ? 'good' : 'warn', S.absolute ? 'COMPASS' : 'NO NORTH REF');
@@ -758,7 +765,8 @@ function layout(){
   const ht = $('hudTop').getBoundingClientRect(), hb = $('hudBot').getBoundingClientRect(), gd = $('guide').getBoundingClientRect();
   const lowRef = $('bAlign').getBoundingClientRect().top;
   const top = Math.round(ht.bottom + 8), bot = Math.round(window.innerHeight - lowRef + 8);
-  const ab = $('altBar'); ab.style.top = top + 'px'; ab.style.bottom = bot + 'px';
+  const len = Math.round((window.innerHeight - bot - top) * 0.7);
+  const ab = $('altBar'); ab.style.top = top + 'px'; ab.style.bottom = (window.innerHeight - top - len) + 'px';
   SAFE.top = Math.round(gd.bottom + 10); SAFE.bottom = hb.top - 10; SAFE.right = ab.getBoundingClientRect().left - 12;
   buildAltTicks();
 }
@@ -812,7 +820,6 @@ function backToGps(){
   clearTimeout(S.altRevert);
   if(S.altLock === 'manual' || S.altMode === 'gps') return;
   S.altMode = 'gps'; applyTargetElev(); renderAltBar();
-  toast('AUTO GPS');
 }
 (() => {
   const tr = $('altTrack'); let drag = false;
@@ -1012,6 +1019,7 @@ renderSaved();
 let pickMap = null, pickMk = null, pickLL = null, pickLoading = false, pickMe = null, pickWatch = null, pickCentered = false;
 async function openPicker(){
   $('picker').classList.remove('hidden');
+  if(navigator.geolocation && pickWatch==null) $('pickLoc').classList.remove('hidden');
   if(pickLoading) return;
   if(!pickMap){
     pickLoading = true; $('pickInfo').textContent = 'Loading map…';
@@ -1023,12 +1031,11 @@ async function openPicker(){
           roads:{ type:'raster', tileSize:256, maxzoom:19, tiles:['cached://https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}'] },
           places:{ type:'raster', tileSize:256, maxzoom:19, tiles:['cached://https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'], attribution:'Labels © Esri' } }, layers:[{ id:'sat', type:'raster', source:'sat' },{ id:'roads', type:'raster', source:'roads' },{ id:'places', type:'raster', source:'places' }] } });
       pickMap.on('click', e => setPick(e.lngLat.lng, e.lngLat.lat));
-    }catch(e){ $('pickInfo').textContent = 'Map unavailable (no connection).'; pickLoading = false; return; }
+    }catch(e){ $('pickLoc').classList.add('hidden'); $('pickInfo').textContent = 'Map unavailable (no connection).'; pickLoading = false; return; }
     pickLoading = false;
   } else pickMap.resize();
   // Show the device's GPS position and center on it when the picker opens
   pickCentered = false;
-  if(navigator.geolocation && pickWatch==null && !pickMe) $('pickLoc').classList.remove('hidden');
   if(navigator.geolocation && pickWatch==null) pickWatch = navigator.geolocation.watchPosition(p => {
     if(!pickMap) return;
     $('pickLoc').classList.add('hidden');
@@ -1138,20 +1145,42 @@ function update3d(R){
 function setPill(id, cls, txt){ const el=$(id); if(!el) return; el.className = 'pill ' + cls; el.textContent = txt; }
 let toastT;
 function toast(msg){ const t=$('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('show'), 3200); }
-function updateOffLabel(){ $('vOff').textContent = `HDG OFS ${S.hdgOffset>0?'+':''}${Math.round(S.hdgOffset)}°`; $('offRange').value = Math.round(S.hdgOffset); }
+function updateOffLabel(){ $('vOff').textContent = `HDG OFS ${S.hdgOffset>0?'+':''}${Math.round(S.hdgOffset)}°`; $('offSlide').value = Math.round(S.hdgOffset); }
 function setOffset(v){
   S.hdgOffset = Math.max(-180, Math.min(180, angDiff(v, 0)));
   store.set('hdgOffset', S.hdgOffset); updateOffLabel();
-  if(S.rawAlpha!=null){ S.rot = rotMatrix(S.rawAlpha - S.hdgOffset, S.beta, S.gamma); }
+  if(S.rawAlpha!=null && !S.freeLook){ S.rot = rotMatrix(S.rawAlpha - S.hdgOffset, S.beta, S.gamma); }
 }
-$('bNudgeL').onclick = () => setOffset(S.hdgOffset - 2);
-$('bNudgeR').onclick = () => setOffset(S.hdgOffset + 2);
-$('offRange').oninput = e => setOffset(Number(e.target.value));
+$('vOff').onclick = () => { const p = $('offPanel'); p.classList.toggle('hidden'); $('vOff').classList.toggle('on', !p.classList.contains('hidden')); layout(); renderAltBar(); };
+$('offSlide').oninput = e => setOffset(Number(e.target.value));
+
+// Free look: drag the view instead of following the motion sensors
+S.freeLook = false; S.lookYaw = 0; S.lookPitch = -15;
+function freeLookRot(){ S.rot = rotMatrix(-S.lookYaw, 90 + S.lookPitch, 0); }
+$('bLook').onclick = () => {
+  S.freeLook = !S.freeLook; $('bLook').classList.toggle('on', S.freeLook);
+  if(S.freeLook){
+    if(S.rot){ const d = camDir(S.rot); S.lookYaw = Math.atan2(d[0], d[1])*R2D; S.lookPitch = Math.max(-89, Math.min(89, Math.asin(Math.max(-1, Math.min(1, d[2])))*R2D)); }
+    freeLookRot(); toast('Free look: drag to look around');
+  } else if(S.rawAlpha!=null) S.rot = rotMatrix(S.rawAlpha - S.hdgOffset, S.beta, S.gamma);
+};
+(() => {
+  const el = $('map3d'); let last = null;
+  el.addEventListener('pointerdown', e => { if(!S.freeLook) return; last = [e.clientX, e.clientY]; el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointermove', e => {
+    if(!S.freeLook || !last) return;
+    const k = 2*Math.atan((H/2)/focalPx())*R2D / H;   // degrees per pixel
+    S.lookYaw = wrap360(S.lookYaw - (e.clientX - last[0])*k);
+    S.lookPitch = Math.max(-89, Math.min(89, S.lookPitch + (e.clientY - last[1])*k));
+    last = [e.clientX, e.clientY]; freeLookRot();
+  });
+  const up = () => { last = null; }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+})();
 $('bResetOff').onclick = () => { setOffset(0); toast('Heading offset cleared'); };
 $('fovRange').oninput = e => { S.fov = Number(e.target.value); $('fovVal').textContent = S.fov; store.set('fov', S.fov); };
 
 $('bAlign').onclick = () => {
-  if(!S.gps || S.gps.heading==null || !(S.gps.speed > 15)){ toast('Needs a moving GPS track (over ~30 kt). Use the 2° buttons instead.'); return; }
+  if(!S.gps || S.gps.heading==null || !(S.gps.speed > 15)){ toast('Needs a moving GPS track (over ~30 kt). Use HDG OFS instead.'); return; }
   if(S.rawAlpha==null){ toast('Motion sensors not ready yet.'); return; }
   const raw = rotMatrix(S.rawAlpha, S.beta, S.gamma), cd = camDir(raw);
   const rawHdg = Math.atan2(cd[0], cd[1])*R2D;
