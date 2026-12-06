@@ -452,6 +452,7 @@ async function enterAR(){
 function exitAR(){
   S.running = false;
   if(S.geoId!=null){ navigator.geolocation.clearWatch(S.geoId); S.geoId=null; }
+  S.fix = S.vel = S.disp = null;
   if(S.wake){ S.wake.release().catch(()=>{}); S.wake=null; }
   $('sheet').classList.add('hidden');
   closeOffPanel();
@@ -465,13 +466,57 @@ function startGPS(){
   setPill('pGps','warn','GPS …');
   S.geoId = navigator.geolocation.watchPosition(p => {
     const c = p.coords;
-    S.gps = {lat:c.latitude, lon:c.longitude, alt:c.altitude, altAcc:c.altitudeAccuracy, acc:c.accuracy,
-             heading:(c.heading!=null && !isNaN(c.heading))?c.heading:null, speed:c.speed, t:p.timestamp};
+    const heading = (c.heading!=null && !isNaN(c.heading)) ? c.heading : null;
+    onFix(c, heading, performance.now());
+    S.gps = Object.assign(S.gps || {lat:c.latitude, lon:c.longitude, alt:c.altitude},
+             {altAcc:c.altitudeAccuracy, acc:c.accuracy, heading, speed:c.speed, t:p.timestamp});
     const altOk = c.altitude!=null;
     setPill('pGps', altOk ? (c.accuracy<50?'good':'warn') : 'warn', `GPS ±${Math.round(c.accuracy)}m${altOk?'':' NO ALT'}`);
   }, err => {
     setPill('pGps','bad', err.code===1 ? 'GPS DENIED' : 'GPS ERR');
   }, {enableHighAccuracy:true, maximumAge:1000, timeout:20000});
+}
+
+// GPS smoothing. Fixes arrive about once a second and a fast aircraft moves 50-100 m between them.
+// The shown position is carried forward at the aircraft's velocity every frame and eased onto each new fix,
+// so it glides instead of snapping.
+const GPS_TAU = 0.8;       // s; how quickly the shown position settles onto a new fix
+const GPS_VTAU = 1.5;      // s; velocity smoothing between fixes
+const GPS_MAX_PRED = 3;    // s; stop carrying forward if fixes stop coming
+const GPS_SNAP_M = 2000;   // jump straight to a fix this far off (first fix, long gap)
+const M_LAT = 111320;
+function onFix(c, heading, now){
+  const f = { lat:c.latitude, lon:c.longitude, alt:c.altitude, t:now }, p = S.fix;
+  const dt = p ? (now - p.t)/1000 : 0, mLon = M_LAT*Math.cos(f.lat*D2R);
+  let v = null;
+  if(c.speed!=null && !isNaN(c.speed) && heading!=null && c.speed > 0.5)
+    v = { e:c.speed*Math.sin(heading*D2R), n:c.speed*Math.cos(heading*D2R), u:0 };
+  else if(p && dt > 0.2 && dt < 10)
+    v = { e:(f.lon - p.lon)*mLon/dt, n:(f.lat - p.lat)*M_LAT/dt, u:0 };
+  if(v){
+    if(p && f.alt!=null && p.alt!=null && dt > 0.2 && dt < 10) v.u = (f.alt - p.alt)/dt;
+    if(!S.vel || !(dt > 0 && dt < 10)) S.vel = v;
+    else { const k = 1 - Math.exp(-dt/GPS_VTAU); S.vel = { e:S.vel.e + (v.e - S.vel.e)*k, n:S.vel.n + (v.n - S.vel.n)*k, u:S.vel.u + (v.u - S.vel.u)*k }; }
+  } else if(!p || dt >= 10) S.vel = null;
+  S.fix = f;
+}
+function smoothGps(now){
+  const f = S.fix, g = S.gps; if(!f || !g) return;
+  const v = S.vel || {e:0, n:0, u:0}, mLon = M_LAT*Math.cos(f.lat*D2R);
+  const age = (now - f.t)/1000, tp = Math.min(age, GPS_MAX_PRED);
+  // Where the latest fix says the aircraft is now
+  const tLat = f.lat + v.n*tp/M_LAT, tLon = f.lon + v.e*tp/mLon, tAlt = f.alt!=null ? f.alt + v.u*tp : null;
+  const d = S.disp;
+  const off = d ? Math.hypot((tLat - d.lat)*M_LAT, (tLon - d.lon)*mLon) : Infinity;
+  if(!d || off > GPS_SNAP_M || (tAlt==null) !== (d.alt==null)) S.disp = { lat:tLat, lon:tLon, alt:tAlt, t:now };
+  else {
+    const dt = Math.max(0, Math.min(0.5, (now - d.t)/1000));
+    if(age < GPS_MAX_PRED){ d.lat += v.n*dt/M_LAT; d.lon += v.e*dt/mLon; if(d.alt!=null) d.alt += v.u*dt; }
+    const k = 1 - Math.exp(-dt/GPS_TAU);
+    d.lat += (tLat - d.lat)*k; d.lon += (tLon - d.lon)*k; if(d.alt!=null) d.alt += (tAlt - d.alt)*k;
+    d.t = now;
+  }
+  g.lat = S.disp.lat; g.lon = S.disp.lon; g.alt = S.disp.alt;
 }
 
 async function fetchElevation(){
@@ -619,6 +664,7 @@ const SAFE = {top:150, bottom:600, right:300};
 function loop(now){
   if(!S.running) return;
   requestAnimationFrame(loop);
+  smoothGps(now);
   ctx.clearRect(0,0,W,H);
   const g = S.gps, alt = ownAlt(), R = S.rot;
   const haveGeo = g && S.target && S.tElevM!=null && alt;
