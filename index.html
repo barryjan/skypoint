@@ -104,7 +104,7 @@ input:focus,select:focus{outline:2px solid var(--hud);outline-offset:-1px}
 /* altitude bar */
 #altBar{position:absolute;right:12px;width:50px;display:flex;flex-direction:column;align-items:stretch;gap:4px;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
 #altBar button{background:var(--glass);border:1px solid var(--line);border-radius:10px;color:var(--txt);font-family:var(--mono);font-size:.95rem;padding:4px 0;cursor:pointer;flex:none}
-#altVal{flex:none;height:40px;display:flex;flex-direction:column;align-items:stretch;justify-content:center}
+#altVal{flex:none;height:52px;display:flex;flex-direction:column;align-items:stretch;justify-content:center}
 #altBar #altVal.man{border-color:var(--hud)}
 #altBar #altVal.man span{color:var(--hud)}
 #altVal{background:var(--glass);border:1px solid var(--line);border-radius:10px;text-align:center;padding:4px 0;font-family:var(--mono)}
@@ -687,6 +687,7 @@ function loop(now){
 
   const roamView = S.mode === 'roam' || !!S.camBlend;
   if(S.camBlend) stepCamBlend(now); else if(S.mode !== 'roam') update3d(R);
+  if(g && alt) drawSelf(R, g, alt, roamView);
   if(roamView){
     if(info && map3Ready){ const s = map3.project([S.target.lon, S.target.lat]); drawTarget(R, 0, info, { c:{ x:s.x - W/2, y:H/2 - s.y }, front:true, x:s.x, y:s.y }); }
   } else if(R){
@@ -700,6 +701,68 @@ function loop(now){
 
   if(now - lastHud > 150){ lastHud = now; updateHud(info, R); renderAltBar(); }
   else if(S.altBlend) renderAltBar();
+}
+
+// Own position: a green dot with a view cone on the ground below the aircraft (all modes),
+// plus a plane at the aircraft's altitude when the camera is away from it (Free roam).
+const SELF_PLANE = [[0,1],[.1,.75],[.1,.25],[.95,-.05],[.95,-.2],[.1,-.05],[.08,-.6],[.35,-.8],[.35,-.92],[0,-.85],[-.35,-.92],[-.35,-.8],[-.08,-.6],[-.1,-.05],[-.95,-.2],[-.95,-.05],[-.1,.25],[-.1,.75]];
+function drawSelf(R, g, alt, roamView){
+  let ground = null; if(map3Ready){ try{ ground = map3.queryTerrainElevation([g.lon, g.lat]); }catch(e){} }
+  if(ground == null) ground = S.tElevM != null ? S.tElevM : 0;
+  const mLon = 111320*Math.cos(g.lat*D2R);
+  // Screen point for a spot given as metres east/north of the aircraft and height MSL
+  let P;
+  if(roamView){
+    if(!map3Ready) return;
+    const p = mapPose(), h = p.hdg*D2R, t = p.pitch*D2R;
+    const fw = [Math.sin(h)*Math.sin(t), Math.cos(h)*Math.sin(t), -Math.cos(t)], rt = [Math.cos(h), -Math.sin(h), 0];
+    const up = [rt[1]*fw[2]-rt[2]*fw[1], rt[2]*fw[0]-rt[0]*fw[2], rt[0]*fw[1]-rt[1]*fw[0]];
+    const fl = (H/2)/Math.tan(map3.getVerticalFieldOfView()*D2R/2);
+    const ox = (g.lon - p.lng)*mLon, oy = (g.lat - p.lat)*111320;
+    P = (e, n, hm) => { const v = [ox + e, oy + n, hm - p.alt], z = v[0]*fw[0]+v[1]*fw[1]+v[2]*fw[2];
+      return { front: z > 1, x: W/2 + fl*(v[0]*rt[0]+v[1]*rt[1]+v[2]*rt[2])/z, y: H/2 - fl*(v[0]*up[0]+v[1]*up[1]+v[2]*up[2])/z }; };
+  } else {
+    if(!R) return;
+    const f = focalPx();
+    P = (e, n, hm) => { const p = project(R, f, [e, n, hm - alt.m]); return { front: p.c.z > 1, x: p.x, y: p.y }; };
+  }
+  // Flat on the ground (or at altitude): local east/north axes on screen, scaled to a fixed size
+  const axes = (hm, size) => {
+    const c = P(0, 0, hm), d = 30, a = P(d, 0, hm), b = P(0, d, hm);
+    if(!c.front || !a.front || !b.front) return null;
+    const ex = [a.x-c.x, a.y-c.y], nx = [b.x-c.x, b.y-c.y], k = size/Math.max(Math.hypot(...ex), Math.hypot(...nx), 1e-6);
+    return { c, at:(e, n) => [c.x + (ex[0]*e + nx[0]*n)*k, c.y + (ex[1]*e + nx[1]*n)*k] };
+  };
+  const gnd = axes(ground, 1);
+  if(gnd && gnd.c.x > -100 && gnd.c.x < W+100 && gnd.c.y > -100 && gnd.c.y < H+100){
+    // View cone: the direction the view faces, as wide as the horizontal field of view
+    const cp = camPose(R || S.rot || [1,0,0,0,1,0,0,0,1]), hd = cp.hdg*D2R;
+    const half = Math.max(15, Math.min(45, Math.atan((W/2)/focalPx())*R2D))*D2R, rad = 70;
+    const [cx, cy] = [gnd.c.x, gnd.c.y];
+    const grd = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+    grd.addColorStop(0, 'rgba(125,255,176,.55)'); grd.addColorStop(1, 'rgba(125,255,176,0)');
+    ctx.fillStyle = grd; ctx.beginPath(); ctx.moveTo(cx, cy);
+    for(let i=0;i<=12;i++){ const a = hd - half + 2*half*i/12; const [x, y] = gnd.at(Math.sin(a)*rad, Math.cos(a)*rad); ctx.lineTo(x, y); }
+    ctx.closePath(); ctx.fill();
+    // Dot
+    ctx.fillStyle = 'rgba(125,255,176,.18)'; ctx.beginPath(); ctx.arc(cx, cy, 16, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, 9, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#2fbf71'; ctx.beginPath(); ctx.arc(cx, cy, 6.5, 0, Math.PI*2); ctx.fill();
+  }
+  if(!roamView) return;
+  // Plane at the aircraft's altitude, nose along the GPS track (or the view heading without one)
+  const v = S.vel, trk = (v && Math.hypot(v.e, v.n) > 2) ? Math.atan2(v.e, v.n) : g.heading != null ? g.heading*D2R : camPose(S.rot || [1,0,0,0,1,0,0,0,1]).hdg*D2R;
+  const air = axes(alt.m, 30); if(!air) return;
+  const fwd = [Math.sin(trk), Math.cos(trk)], rgt = [Math.cos(trk), -Math.sin(trk)];
+  ctx.beginPath();
+  SELF_PLANE.forEach(([x, y], i) => { const [X, Y] = air.at(rgt[0]*x + fwd[0]*y, rgt[1]*x + fwd[1]*y); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+  ctx.closePath(); ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(4,23,12,.85)'; ctx.stroke();
+  ctx.fillStyle = '#7dffb0'; ctx.fill();
+  const label = Math.round(alt.m/FT) + ' ft';
+  ctx.font = '600 13px ui-monospace,Menlo,monospace';
+  const tw = ctx.measureText(label).width, lx = Math.max(6, Math.min(W - tw - 14, air.c.x - tw/2 - 4)), ly = air.c.y - 56;
+  ctx.fillStyle = 'rgba(17,18,20,.86)'; ctx.fillRect(lx, ly, tw+8, 20);
+  ctx.fillStyle = '#7dffb0'; ctx.fillText(label, lx+4, ly+15);
 }
 
 function project(R, f, v){
@@ -888,10 +951,12 @@ function buildAltTicks(){
   }
 }
 function curAltFt(){ const a = ownAlt(); return a ? a.m/FT : null; }
+// Altitude button: feet under 1000 (850), then thousands with one decimal, none on whole numbers (9.7k, 10k)
+function fmtAltK(ft){ const r = Math.round(ft); return r < 1000 ? String(r) : (r/1000).toFixed(1).replace(/\.0$/, '') + 'k'; }
 function renderAltBar(){
   const tr = $('altTrack'), h = tr.clientHeight, a = ownAlt();
   const ft = a ? a.m/FT : null;
-  $('altValNum').textContent = ft==null ? '--' : (ft >= 10000 ? (ft/1000).toFixed(1) + 'k' : Math.round(ft).toLocaleString());
+  $('altValNum').textContent = ft==null ? '--' : fmtAltK(ft);
   const isGps = S.altMode === 'gps';
   const src = S.freeLook ? (S.mode === 'roam' ? 'FREE ROAM' : 'FREE LOOK') : S.altLock === 'manual' ? 'MANUAL' : 'AUTO', se = $('altValSrc');
   if(se.textContent !== src){ se.textContent = src; se.style.fontSize = ''; const w = se.clientWidth - 4; if(se.scrollWidth > w) se.style.fontSize = (parseFloat(getComputedStyle(se).fontSize)*w/se.scrollWidth) + 'px'; }
