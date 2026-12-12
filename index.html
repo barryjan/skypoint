@@ -774,7 +774,7 @@ function drawTarget(R, f, info, pp){
     ctx.moveTo(x-34,y); ctx.lineTo(x-14,y); ctx.moveTo(x+14,y); ctx.lineTo(x+34,y);
     ctx.moveTo(x,y-34); ctx.lineTo(x,y-14); ctx.moveTo(x,y+14); ctx.lineTo(x,y+34); ctx.stroke();
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fill();
-    const label = (S.target.name || 'TARGET') + '  ' + fmtDist(info.ground);
+    const label = (S.target.name || 'TARGET') + '  ' + fmtDistShort(info.ground);
     ctx.font = '600 13px ui-monospace,Menlo,monospace';
     const tw = ctx.measureText(label).width;
     const lx = Math.max(SAFE.left, Math.min(rightEdge-tw-8, x - tw/2 - 4)), ly = y + 42;
@@ -801,7 +801,7 @@ const GPS_STALE_S = 5;
 function updateHud(info, R){
   const kt = gsKt(); $('vGs').innerHTML = kt==null ? '--' : `${Math.round(kt)}<small>kt</small>`;
   if(info){
-    $('vDist').innerHTML = fmtDistHtml(info.ground);
+    $('vDist').innerHTML = fmtDistShort(info.ground, true);
     $('vBrg').textContent = String(Math.round(info.brg)).padStart(3,'0') + '°';
     $('vDh').innerHTML = `${Math.round(info.dh/FT).toLocaleString()}<small>ft</small>`;
   }
@@ -856,10 +856,11 @@ function fmtDist(m){
   if(nm < 0.3) return `${Math.round(m/FT).toLocaleString()} ft`;
   return `${nm < 10 ? nm.toFixed(2) : nm.toFixed(1)} nm`;
 }
-function fmtDistHtml(m){
-  const nm = m/1852;
-  if(nm < 0.3) return `${Math.round(m/FT).toLocaleString()}<small>ft</small>`;
-  return `${nm.toFixed(1)}<small>nm</small>`;
+// Target label and top HUD: one decimal below 10 nm, whole numbers from 10 nm
+function fmtDistShort(m, html){
+  const nm = m/1852, u = html ? s => `<small>${s}</small>` : s => ' ' + s;
+  if(nm < 0.3) return Math.round(m/FT).toLocaleString() + u('ft');
+  return (nm < 9.95 ? nm.toFixed(1) : Math.round(nm)) + u('nm');
 }
 
 
