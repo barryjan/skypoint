@@ -77,6 +77,7 @@ input:focus,select:focus{outline:2px solid var(--hud);outline-offset:-1px}
 .cell .k{font-family:var(--mono);font-size:clamp(.62rem,2.8vw,.8rem);color:var(--mute);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cell .v{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:clamp(.78rem,4vw,1.3rem);color:var(--hud);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cell .v small{font-size:.65em;color:var(--mute)}
+#gpsMsg{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 104px);background:var(--glass);border:1px solid var(--amber);border-radius:10px;padding:6px 12px;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:clamp(.72rem,3.4vw,.9rem);color:var(--amber);white-space:nowrap;pointer-events:none;max-width:calc(100vw - 20px);overflow:hidden;text-overflow:ellipsis}
 #guide{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 64px);background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:clamp(.72rem,3.4vw,.9rem);color:var(--txt);white-space:nowrap;pointer-events:none;max-width:calc(100vw - 20px);overflow:hidden;text-overflow:ellipsis}
 #guide.ok{color:var(--onhud);background:var(--hud);border-color:var(--hud)}
 .pill{font-family:var(--mono);font-size:.625rem;padding:4px 8px;border-radius:6px;background:var(--glass);border:1px solid var(--line);color:var(--mute)}
@@ -92,16 +93,12 @@ input:focus,select:focus{outline:2px solid var(--hud);outline-offset:-1px}
 #altBar{right:12px} #spdBar{left:12px}
 .tapeHead{flex:none;height:52px;display:flex;align-items:center;justify-content:center;background:var(--glass);border:1px solid var(--line);border-radius:10px;font-family:var(--mono);font-size:clamp(.62rem,2.8vw,.8rem);color:var(--mute);letter-spacing:.02em;white-space:nowrap;padding:0}
 #altVal{cursor:pointer}
-#altVal span{display:block;white-space:nowrap}
+#altVal span{display:block;width:100%;text-align:center;white-space:nowrap}
 #altBar #altVal.man{border-color:var(--hud);color:var(--hud)}
 .tapeTrack{position:relative;flex:1;min-height:60px;background:var(--glass);border:1px solid var(--line);border-radius:10px}
 .tapeTrack canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:10px}
 #altTrack{cursor:ns-resize}
-.tapeBox{position:absolute;top:50%;transform:translateY(-50%);min-width:56px;height:32px;padding:0 6px;display:flex;align-items:center;justify-content:center;background:var(--bg);border:1px solid var(--hud);border-radius:6px;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:clamp(.78rem,4vw,1.3rem);color:var(--hud);white-space:nowrap;pointer-events:none}
-#altBox{right:-1px} #spdBox{left:-1px}
-.tapeBox::before{content:'';position:absolute;top:50%;width:8px;height:8px;margin-top:-4px;background:var(--bg);border:solid var(--hud);transform:rotate(45deg)}
-#altBox::before{left:-5px;border-width:0 0 1px 1px}
-#spdBox::before{right:-5px;border-width:1px 1px 0 0}
+.tapeBox{position:absolute;top:50%;transform:translateY(-50%);left:-1px;right:-1px;height:32px;padding:0;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--bg);border:1px solid var(--hud);border-radius:6px;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:clamp(.78rem,4vw,1.3rem);color:var(--hud);white-space:nowrap;pointer-events:none}
 .tapeSub{flex:none;height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--glass);border:1px solid var(--line);border-radius:10px;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:clamp(.56rem,2.5vw,.7rem);color:var(--mute);white-space:nowrap;line-height:1.35}
 #toast{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:var(--glass);border:1px solid var(--line);color:var(--txt);padding:8px 12px;border-radius:10px;font-size:.875rem;max-width:80vw;text-align:center;opacity:0;transition:opacity .2s var(--ease);pointer-events:none;z-index:5}
 #toast.show{opacity:1}
@@ -140,7 +137,7 @@ input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;
 </div>
 
 <div id="picker" class="pickwrap hidden">
-  <div id="pickMap"><div id="pickLoc" class="hidden"><div class="card"><div class="spin"></div>Loading locationâ€¦</div></div></div>
+  <div id="pickMap"><div id="pickLoc" class="hidden"><div class="card"><div class="spin"></div>Loading location…</div></div></div>
   <div class="pickbar">
     <div class="kvl" id="pickInfo">Tap the map to place the target</div>
     <label id="pickOffWrap" class="hidden">Height offset above ground (ft)<input id="pickOff" inputmode="decimal" placeholder="0"></label>
@@ -204,16 +201,17 @@ input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;
 <!-- ================= AR ================= -->
 <section id="ar" class="hidden">
   <div id="map3d"></div>
-  <div id="map3dMsg" class="hidden">Loading 3D mapâ€¦</div>
+  <div id="map3dMsg" class="hidden">Loading 3D map…</div>
   <canvas id="overlay"></canvas>
 
   <div class="hud" id="hudTop">
     <div class="cell"><div class="k">DIST</div><div class="v" id="vDist">--</div></div>
     <div class="cell"><div class="k">BRG</div><div class="v" id="vBrg">--</div></div>
     <div class="cell"><div class="k">GS</div><div class="v" id="vGs">--</div></div>
-    <div class="cell"><div class="k">Î”ALT</div><div class="v" id="vDh">--</div></div>
+    <div class="cell"><div class="k">ΔALT</div><div class="v" id="vDh">--</div></div>
   </div>
   <div id="guide">Waiting for sensors</div>
+  <div id="gpsMsg" class="hidden"></div>
   <div id="toast"></div>
 
   <div class="tape" id="spdBar">
@@ -238,7 +236,7 @@ input[type=range]{padding:0;height:28px;accent-color:var(--hud);background:none;
   <div id="sheet" class="hidden">
     <h3>Settings</h3>
     <label>3D terrain<div class="seg" id="terrSeg"><button type="button" data-v="off">Off</button><button type="button" data-v="on">On</button></div></label>
-    <label><span class="lrow">Field of view, long side<b><span id="fovVal">66</span>Â°</b></span>
+    <label><span class="lrow">Field of view, long side<b><span id="fovVal">66</span>°</b></span>
       <input type="range" id="fovRange" min="40" max="100" step="1" value="66"></label>
     <p class="hint">Wider shows more of the map; narrower zooms in.</p>
     <div class="kv" id="diag"></div>
@@ -285,7 +283,7 @@ function setSeg(el, v){ [...el.children].forEach(c => c.classList.toggle('on', c
 
 const ELEV_HINT = {
   auto: '<b>Auto</b> uses Device when your altitude comes from GPS (both readings share the same GPS reference, so their errors mostly cancel). Otherwise it uses Terrain.',
-  gps: '<b>Device</b> uses the GPS altitude your phone recorded when you saved the spot. Phone GPS altitude is often off by 30â€“100 ft. Spots picked on the map have none and use Terrain.',
+  gps: '<b>Device</b> uses the GPS altitude your phone recorded when you saved the spot. Phone GPS altitude is often off by 30–100 ft. Spots picked on the map have none and use Terrain.',
   terrain: '<b>Terrain</b> uses the ground elevation (MSL) at the spot from an online elevation model. Buildings and structures are not included; add them as height offset.',
   manual: '<b>Manual</b> uses the elevation you type in ft MSL, such as the field elevation from a chart. If it already includes a structure, leave the height offset at 0.'
 };
@@ -304,9 +302,9 @@ function renderSaved(){
   saved.forEach(r => {
     const d = document.createElement('div');
     d.className = 'sv' + (r.id===selId ? ' on' : '');
-    d.innerHTML = `<div class="nm"><b></b><span></span></div><button class="del" type="button" aria-label="Remove">âœ•</button>`;
+    d.innerHTML = `<div class="nm"><b></b><span></span></div><button class="del" type="button" aria-label="Remove">✕</button>`;
     d.querySelector('b').textContent = r.name || 'Saved location';
-    d.querySelector('span').textContent = `${r.lat.toFixed(5)}, ${r.lon.toFixed(5)} Â· ${(d => `${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}/${d.getFullYear()}`)(new Date(r.t))}`;
+    d.querySelector('span').textContent = `${r.lat.toFixed(5)}, ${r.lon.toFixed(5)} · ${(d => `${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}/${d.getFullYear()}`)(new Date(r.t))}`;
     d.onclick = e => { if(e.target.closest('.del')) return; selId = r.id; if(r.agl!=null){ $('tAgl').value = r.agl; store.set('aglFt', r.agl); } persistSaved(); renderSaved(); };
     d.querySelector('.del').onclick = () => { if(window.offReady && offMaps()[r.id] && !offBusy) deleteOffline(r); saved = saved.filter(x => x.id!==r.id); if(selId===r.id) selId = saved[0] ? saved[0].id : null; persistSaved(); renderSaved(); };
     box.appendChild(d);
@@ -317,8 +315,8 @@ function renderSaved(){
   if(r){
     $('selInfo').innerHTML = [
       ['Position', `${r.lat.toFixed(6)}, ${r.lon.toFixed(6)}`],
-      ['Accuracy', r.src==='map' ? 'map' : `Â±${Math.round(r.acc)} m (${r.n} fix${r.n===1?"":"es"})`],
-      ['GPS altitude', r.gpsAlt!=null ? `${fmtFt(r.gpsAlt)}${r.gpsAltAcc!=null ? ' Â±'+Math.round(r.gpsAltAcc/FT)+' ft' : ''}` : 'n/a'],
+      ['Accuracy', r.src==='map' ? 'map' : `±${Math.round(r.acc)} m (${r.n} fix${r.n===1?"":"es"})`],
+      ['GPS altitude', r.gpsAlt!=null ? `${fmtFt(r.gpsAlt)}${r.gpsAltAcc!=null ? ' ±'+Math.round(r.gpsAltAcc/FT)+' ft' : ''}` : 'n/a'],
       ['Terrain elev', r.terrain!=null ? `${fmtFt(r.terrain)} MSL` : 'not loaded yet'],
       ...(r.agl ? [['Height offset', `${Math.round(r.agl)} ft`]] : []),
       ['Offline map', window.offReady && offMaps()[r.id] ? `${offMaps()[r.id].rNm} nm` : 'n/a'],
@@ -340,7 +338,7 @@ $('bSave').addEventListener('click', () => {
   if(!('geolocation' in navigator)){ return showSave('Location is not available in this browser.', false); }
   saving = true; $('bSave').disabled = true;
   const fixes = []; const t0 = Date.now();
-  showSave('Getting GPS fixâ€¦', false);
+  showSave('Getting GPS fix…', false);
   const finish = async () => {
     navigator.geolocation.clearWatch(wid); clearInterval(tmr);
     saving = false; $('bSave').disabled = false;
@@ -356,14 +354,14 @@ $('bSave').addEventListener('click', () => {
     const rec = { id: Date.now().toString(36), name: $('tname').value.trim(), lat, lon, acc: best[0].acc, n: fixes.length, agl: isNaN(num($('tAgl').value)) ? 0 : num($('tAgl').value), gpsAlt, gpsAltAcc, terrain: null, t: Date.now() };
     saved.unshift(rec); saved = saved.slice(0, 20); selId = rec.id; persistSaved(); renderSaved();
     $('tname').value = '';
-    showSave(`Saved Â±${Math.round(rec.acc)} m. Looking up terrain elevationâ€¦`, true);
-    try{ rec.terrain = await lookupTerrain(lat, lon); persistSaved(); renderSaved(); showSave(`Saved Â±${Math.round(rec.acc)} m Â· terrain ${fmtFt(rec.terrain)}`, true); }
-    catch(e){ showSave(`Saved Â±${Math.round(rec.acc)} m. Terrain lookup failed; it will retry when you start AR.`, true); }
+    showSave(`Saved ±${Math.round(rec.acc)} m. Looking up terrain elevation…`, true);
+    try{ rec.terrain = await lookupTerrain(lat, lon); persistSaved(); renderSaved(); showSave(`Saved ±${Math.round(rec.acc)} m · terrain ${fmtFt(rec.terrain)}`, true); }
+    catch(e){ showSave(`Saved ±${Math.round(rec.acc)} m. Terrain lookup failed; it will retry when you start AR.`, true); }
   };
   const wid = navigator.geolocation.watchPosition(p => {
     const c = p.coords;
     fixes.push({lat:c.latitude, lon:c.longitude, acc:c.accuracy, alt:c.altitude, altAcc:c.altitudeAccuracy});
-    showSave(`Fix ${fixes.length} Â· Â±${Math.round(c.accuracy)} m${c.altitude!=null ? ' Â· alt '+fmtFt(c.altitude) : ''}`, false);
+    showSave(`Fix ${fixes.length} · ±${Math.round(c.accuracy)} m${c.altitude!=null ? ' · alt '+fmtFt(c.altitude) : ''}`, false);
   }, err => {
     if(err.code===1){ navigator.geolocation.clearWatch(wid); clearInterval(tmr); saving=false; $('bSave').disabled=false; showSave('Location permission denied. Allow it in browser settings.', false); }
   }, {enableHighAccuracy:true, maximumAge:0, timeout:20000});
@@ -446,13 +444,14 @@ $('bBack').onclick = exitAR;
 
 function startGPS(){
   if(!('geolocation' in navigator)){ setPill('pGps','bad','NO GPS'); return; }
-  setPill('pGps','warn','GPS â€¦');
+  setPill('pGps','warn','GPS …');
   S.geoId = navigator.geolocation.watchPosition(p => {
     const c = p.coords;
+    S.gpsAt = performance.now();
     S.gps = {lat:c.latitude, lon:c.longitude, alt:c.altitude, altAcc:c.altitudeAccuracy, acc:c.accuracy,
              heading:(c.heading!=null && !isNaN(c.heading))?c.heading:null, speed:c.speed, t:p.timestamp};
     const altOk = c.altitude!=null;
-    setPill('pGps', altOk ? (c.accuracy<50?'good':'warn') : 'warn', `GPS Â±${Math.round(c.accuracy)}m${altOk?'':' NO ALT'}`);
+    setPill('pGps', altOk ? (c.accuracy<50?'good':'warn') : 'warn', `GPS ±${Math.round(c.accuracy)}m${altOk?'':' NO ALT'}`);
   }, err => {
     setPill('pGps','bad', err.code===1 ? 'GPS DENIED' : 'GPS ERR');
   }, {enableHighAccuracy:true, maximumAge:1000, timeout:20000});
@@ -462,7 +461,7 @@ async function fetchElevation(){
   applyTargetElev();
   const r = S.target;
   if(r.terrain!=null) return;
-  if(S.tElevM==null) setPill('pElev','warn','ELEV â€¦');
+  if(S.tElevM==null) setPill('pElev','warn','ELEV …');
   try{ r.terrain = await lookupTerrain(r.lat, r.lon); persistSaved(); }
   catch(e){
     if(S.tElevM==null){ r.terrain = null; S.tElevM = r.gpsAlt!=null ? r.gpsAlt : 0; S.elevStatus = r.gpsAlt!=null ? 'saved GPS' : 'unknown';
@@ -480,7 +479,7 @@ document.addEventListener('visibilitychange', () => { if(S.running && document.v
 
 /* ---------------- Orientation ---------------- */
 function startOrientation(){
-  setPill('pCmp','warn','COMPASS â€¦');
+  setPill('pCmp','warn','COMPASS …');
   const onAbs = e => { if(e.alpha==null) return; S.absolute = true; handleOri(e.alpha, e.beta, e.gamma); };
   const onRel = e => {
     if(e.alpha==null) return;
@@ -798,13 +797,18 @@ function drawTarget(R, f, info, pp){
   }
 }
 
+const GPS_STALE_S = 5;
 function updateHud(info, R){
   const kt = gsKt(); $('vGs').innerHTML = kt==null ? '--' : `${Math.round(kt)}<small>kt</small>`;
   if(info){
     $('vDist').innerHTML = fmtDistHtml(info.ground);
-    $('vBrg').textContent = String(Math.round(info.brg)).padStart(3,'0') + 'Â°';
+    $('vBrg').textContent = String(Math.round(info.brg)).padStart(3,'0') + '°';
     $('vDh').innerHTML = `${Math.round(info.dh/FT).toLocaleString()}<small>ft</small>`;
   }
+  // GPS stopped sending fixes: the position shown is getting old
+  const gm = $('gpsMsg'), age = S.gps ? (performance.now() - S.gpsAt)/1000 : 0;
+  gm.classList.toggle('hidden', age < GPS_STALE_S);
+  if(age >= GPS_STALE_S) gm.textContent = `No GPS update for ${Math.floor(age)} s`;
   const g = $('guide');
   if(!S.gps){ g.textContent = 'Waiting for GPS fix'; g.className=''; }
   else if(!ownAlt()){ g.textContent = 'No GPS altitude. Set it with the bar'; g.className=''; }
@@ -819,9 +823,9 @@ function updateHud(info, R){
     else if(Math.abs(dAz) < 3 && Math.abs(dEl) < 3){ g.textContent = 'On target'; g.className='ok'; }
     else {
       const parts = [];
-      if(Math.abs(dAz) >= 3) parts.push(`${dAz>0?'Right':'Left'} ${Math.round(Math.abs(dAz))}Â°`);
-      if(Math.abs(dEl) >= 3) parts.push(`${dEl>0?'Up':'Down'} ${Math.round(Math.abs(dEl))}Â°`);
-      g.textContent = parts.join('  Â·  '); g.className='';
+      if(Math.abs(dAz) >= 3) parts.push(`${dAz>0?'Right':'Left'} ${Math.round(Math.abs(dAz))}°`);
+      if(Math.abs(dEl) >= 3) parts.push(`${dEl>0?'Up':'Down'} ${Math.round(Math.abs(dEl))}°`);
+      g.textContent = parts.join('  ·  '); g.className='';
     }
     if(!$('sheet').classList.contains('hidden')) renderDiag(info, camHdg, camEl);
   }
@@ -832,17 +836,17 @@ function renderDiag(info, camHdg, camEl){
   const rows = [
     ['Aircraft', `${g.lat.toFixed(5)}, ${g.lon.toFixed(5)}`],
     ['Altitude', `${Math.round(a.m/FT).toLocaleString()} ft (${a.src})`],
-    ['GPS alt', g.alt!=null ? `${Math.round(g.alt/FT).toLocaleString()} ft Â±${g.altAcc!=null?Math.round(g.altAcc/FT):'?'} ft` : 'n/a'],
+    ['GPS alt', g.alt!=null ? `${Math.round(g.alt/FT).toLocaleString()} ft ±${g.altAcc!=null?Math.round(g.altAcc/FT):'?'} ft` : 'n/a'],
     ['Ground speed', g.speed!=null ? `${Math.round(g.speed*1.94384)} kt` : 'n/a'],
-    ['GPS track', g.heading!=null ? `${Math.round(g.heading)}Â°` : 'n/a'],
+    ['GPS track', g.heading!=null ? `${Math.round(g.heading)}°` : 'n/a'],
     ['Target', `${S.target.lat.toFixed(5)}, ${S.target.lon.toFixed(5)}`],
     ['Target elev', `${Math.round(S.tElevM/FT)} ft + ${Math.round(S.tAglM/FT)} ft AGL (${S.elevStatus})`],
     ['Slant range', fmtDist(info.slant)],
     ['Ground range', fmtDist(info.ground)],
-    ['Depression', `${(-info.elev).toFixed(2)}Â°`],
-    ['Horizon dip', `${info.dip.toFixed(2)}Â°`],
-    ['Camera hdg', `${Math.round(camHdg)}Â°`],
-    ['Camera pitch', `${camEl.toFixed(1)}Â°`],
+    ['Depression', `${(-info.elev).toFixed(2)}°`],
+    ['Horizon dip', `${info.dip.toFixed(2)}°`],
+    ['Camera hdg', `${Math.round(camHdg)}°`],
+    ['Camera pitch', `${camEl.toFixed(1)}°`],
   ];
   $('diag').innerHTML = rows.map(r => `<span>${r[0]}</span><span>${r[1]}</span>`).join('');
 }
@@ -930,7 +934,7 @@ function renderTapes(){
   const t = [ft == null ? '--' : String(Math.round(ft/10)*10), ft == null ? '-- m' : Math.round(ft*FT) + ' m',
     kt == null ? '--' : String(Math.round(kt)), kt == null ? '-- km/h' : Math.round(kt*1.852) + ' km/h', kt == null ? '-- mph' : Math.round(kt*1.150779) + ' mph'].join('|');
   if(t !== lastTapeTxt){ lastTapeTxt = t; const p = t.split('|');
-    $('altBox').textContent = p[0]; $('altM').textContent = p[1]; $('spdBox').textContent = p[2]; $('spdKmh').textContent = p[3]; $('spdMph').textContent = p[4]; }
+    fitText($('altBox'), p[0]); $('altM').textContent = p[1]; fitText($('spdBox'), p[2]); $('spdKmh').textContent = p[3]; $('spdMph').textContent = p[4]; }
 }
 function curAltFt(){ const a = ownAlt(); return a ? a.m/FT : null; }
 // Set text and shrink its font only if the text is wider than the box (measures the text itself, not the block)
@@ -1103,7 +1107,7 @@ function renderOffline(){
   const r = selected(), info = r ? offMaps()[r.id] : null, rNm = offRadius();
   setSeg($('offR'), String(rNm));
   $('bOffDel').disabled = !info; $('bOffSave').disabled = !!info;
-  if(info) offStatus(`Saved ${info.n.toLocaleString()} tiles Â· ${fmtMB(info.bytes)} Â· ${info.rNm} nm around ${r.name || 'this location'}`, true);
+  if(info) offStatus(`Saved ${info.n.toLocaleString()} tiles · ${fmtMB(info.bytes)} · ${info.rNm} nm around ${r.name || 'this location'}`, true);
   else if(r) offStatus(`About ${offlinePlan(r.lat, r.lon, rNm).length.toLocaleString()} tiles to save around ${r.name || 'the selected target'}.`, false);
   else offStatus('Save or pick a target first.', false);
 }
@@ -1117,7 +1121,7 @@ $('bOffSave').onclick = async () => {
   if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   let done = 0, failed = 0, bytes = 0;
   try{
-    offStatus('Saving map libraryâ€¦', false);
+    offStatus('Saving map library…', false);
     for(const [k, f] of [['main','maplibre-gl.mjs'], ['worker','maplibre-gl-worker.mjs'], ['css','maplibre-gl.css']]){
       const t = await (await fetch(ML_BASE + f)).text(); await IDB.put('lib', k, t); bytes += t.length;
     }
@@ -1130,15 +1134,15 @@ $('bOffSave').onclick = async () => {
           const res = await fetch(u); if(!res.ok) throw 0; const b = await res.arrayBuffer(); await IDB.put('tiles', u, b); bytes += b.byteLength; }
         catch(e){ failed++; }
         done++;
-        if(done % 10 === 0 || done === urls.length) offStatus(`Saving ${done.toLocaleString()} / ${urls.length.toLocaleString()} tiles Â· ${fmtMB(bytes)}`, false);
+        if(done % 10 === 0 || done === urls.length) offStatus(`Saving ${done.toLocaleString()} / ${urls.length.toLocaleString()} tiles · ${fmtMB(bytes)}`, false);
       }
     };
     await Promise.all(Array.from({ length: 6 }, worker));
     const m = offMaps(); m[r.id] = { n: done - failed, bytes, rNm, lat: r.lat, lon: r.lon, t: Date.now() }; store.set('offMaps', m);
     if(old && old.rNm !== rNm){ const keep = new Set(urls); await pruneTiles(offlinePlan(old.lat, old.lon, old.rNm).filter(u => !keep.has(u)), r.id); }
     renderSaved();
-    if(offStop) offStatus(`Stopped. Saved ${(done - failed).toLocaleString()} tiles Â· ${fmtMB(bytes)}.`, true);
-    else if(failed) offStatus(`Saved ${(done - failed).toLocaleString()} tiles Â· ${fmtMB(bytes)}. ${failed} failed; save again to retry.`, true);
+    if(offStop) offStatus(`Stopped. Saved ${(done - failed).toLocaleString()} tiles · ${fmtMB(bytes)}.`, true);
+    else if(failed) offStatus(`Saved ${(done - failed).toLocaleString()} tiles · ${fmtMB(bytes)}. ${failed} failed; save again to retry.`, true);
   }catch(e){
     offStatus('Saving failed. Check the connection and storage space.', false);
   }
@@ -1180,14 +1184,14 @@ async function openPicker(){
   if(navigator.geolocation && pickWatch==null) $('pickLoc').classList.remove('hidden');
   if(pickLoading) return;
   if(!pickMap){
-    pickLoading = true; $('pickInfo').textContent = 'Loading mapâ€¦';
+    pickLoading = true; $('pickInfo').textContent = 'Loading map…';
     try{
       await loadML();
       const r = selected();
       pickMap = new ml.Map({ container:'pickMap', center: r ? [r.lon, r.lat] : [-98, 39], zoom: r ? 14 : 3, attributionControl:false,
-        style:{ version:8, sources:{ sat:{ type:'raster', tileSize:256, maxzoom:19, tiles:['cached://https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], attribution:'Imagery Â© Esri, Maxar, Earthstar Geographics' },
+        style:{ version:8, sources:{ sat:{ type:'raster', tileSize:256, maxzoom:19, tiles:['cached://https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], attribution:'Imagery © Esri, Maxar, Earthstar Geographics' },
           roads:{ type:'raster', tileSize:256, maxzoom:19, tiles:['cached://https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}'] },
-          places:{ type:'raster', tileSize:256, maxzoom:19, tiles:['cached://https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'], attribution:'Labels Â© Esri' } }, layers:[{ id:'sat', type:'raster', source:'sat' },{ id:'roads', type:'raster', source:'roads' },{ id:'places', type:'raster', source:'places' }] } });
+          places:{ type:'raster', tileSize:256, maxzoom:19, tiles:['cached://https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'], attribution:'Labels © Esri' } }, layers:[{ id:'sat', type:'raster', source:'sat' },{ id:'roads', type:'raster', source:'roads' },{ id:'places', type:'raster', source:'places' }] } });
       pickMap.on('click', e => setPick(e.lngLat.lng, e.lngLat.lat));
     }catch(e){ $('pickLoc').classList.add('hidden'); $('pickInfo').textContent = 'Map unavailable (no connection).'; pickLoading = false; return; }
     pickLoading = false;
@@ -1235,8 +1239,8 @@ $('pickOk').onclick = async () => {
   $('tAgl').value = agl; store.set('aglFt', agl);
   saved.unshift(rec); saved = saved.slice(0, 20); selId = rec.id; persistSaved(); renderSaved();
   $('tname').value = ''; closePicker();
-  showSave('Map. Looking up terrain elevationâ€¦', true);
-  try{ rec.terrain = await lookupTerrain(lat, lon); persistSaved(); renderSaved(); showSave(`Map Â· terrain ${fmtFt(rec.terrain)}`, true); }
+  showSave('Map. Looking up terrain elevation…', true);
+  try{ rec.terrain = await lookupTerrain(lat, lon); persistSaved(); renderSaved(); showSave(`Map · terrain ${fmtFt(rec.terrain)}`, true); }
   catch(e){ showSave('Map. Terrain lookup failed; it will retry when you start AR.', true); }
 };
 
@@ -1253,7 +1257,7 @@ async function init3d(){
         sources: {
           sat: { type:'raster', tileSize:256, maxzoom:19,
             tiles: ['cached://https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-            attribution: 'Imagery Â© Esri, Maxar, Earthstar Geographics' },
+            attribution: 'Imagery © Esri, Maxar, Earthstar Geographics' },
           dem: { type:'raster-dem', encoding:'terrarium', tileSize:256, maxzoom:12,
             tiles: ['cached://https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
             attribution: 'Terrain: Mapzen / AWS Terrain Tiles' },
@@ -1263,7 +1267,7 @@ async function init3d(){
     });
     map3.on('load', () => { map3Ready = true; applyTerrain(); if(S.mode === 'roam') setRoamGestures(true); $('map3dMsg').classList.add('hidden'); setPill('pMap','good','3D MAP'); });
     map3.on('error', e => { if(!map3Ready){ $('map3dMsg').textContent = 'Map tiles failed to load. Check the data connection.'; $('map3dMsg').classList.remove('hidden'); } });
-    setTimeout(() => { if(!map3Ready){ $('map3dMsg').textContent = 'Still loading the 3D mapâ€¦ check the data connection.'; $('map3dMsg').classList.remove('hidden'); } }, 12000);
+    setTimeout(() => { if(!map3Ready){ $('map3dMsg').textContent = 'Still loading the 3D map… check the data connection.'; $('map3dMsg').classList.remove('hidden'); } }, 12000);
   }catch(e){
     $('map3dMsg').textContent = '3D map unavailable (no connection).'; $('map3dMsg').classList.remove('hidden');
   }
@@ -1276,7 +1280,7 @@ function camPose(R){
   const el = Math.atan2(c[2], Math.hypot(c[0], c[1]))*R2D;
   const th = screenAngle()*D2R, sd = [Math.sin(th), Math.cos(th), 0];      // screen-up in device frame
   const su = [R[0]*sd[0]+R[1]*sd[1], R[3]*sd[0]+R[4]*sd[1], R[6]*sd[0]+R[7]*sd[1]];
-  let r0 = [c[1], -c[0], 0]; const rl = Math.hypot(r0[0], r0[1]) || 1e-9; r0 = [r0[0]/rl, r0[1]/rl, 0];   // forward Ã— up
+  let r0 = [c[1], -c[0], 0]; const rl = Math.hypot(r0[0], r0[1]) || 1e-9; r0 = [r0[0]/rl, r0[1]/rl, 0];   // forward × up
   const u0 = [r0[1]*c[2]-r0[2]*c[1], r0[2]*c[0]-r0[0]*c[2], r0[0]*c[1]-r0[1]*c[0]];
   const roll = Math.atan2(su[0]*r0[0]+su[1]*r0[1]+su[2]*r0[2], su[0]*u0[0]+su[1]*u0[1]+su[2]*u0[2])*R2D;
   return { hdg, pitch: 90 + el, roll };
